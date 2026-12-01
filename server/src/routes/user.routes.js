@@ -2,6 +2,8 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { verifyToken } = require('../middleware/auth');
+const { signToken } = require('../utils/token');
+const { sendPasswordChangedEmail } = require('../services/email.service');
 const AppError = require('../utils/AppError');
 
 const router = express.Router();
@@ -90,7 +92,9 @@ router.put('/me', updateMeValidation, async (req, res, next) => {
       user.phone = typeof phone === 'string' ? phone.trim() : '';
     }
 
-    if (newPassword !== undefined && newPassword !== '') {
+    const isChangingPassword = newPassword !== undefined && newPassword !== '';
+
+    if (isChangingPassword) {
       if (!currentPassword) {
         return next(new AppError('Vui lòng nhập mật khẩu hiện tại!', 400));
       }
@@ -101,9 +105,28 @@ router.put('/me', updateMeValidation, async (req, res, next) => {
       }
 
       user.passwordHash = await User.hashPassword(newPassword);
+      user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     }
 
     await user.save();
+
+    if (isChangingPassword) {
+      const freshToken = signToken(user);
+      const mailResult = await sendPasswordChangedEmail(user, { source: 'profile' });
+
+      return res.status(200).json({
+        success: true,
+        message: mailResult.success
+          ? 'Đổi mật khẩu thành công. Email thông báo đã được gửi đến hộp thư của bạn.'
+          : `Đổi mật khẩu thành công nhưng gửi email thông báo thất bại: ${mailResult.error || 'Lỗi cấu hình SMTP'}.`,
+        data: {
+          user: sanitizeUser(user),
+          token: freshToken,
+          emailSent: mailResult.success,
+          emailError: mailResult.success ? null : (mailResult.error || 'Không thể gửi email thông báo.'),
+        },
+      });
+    }
 
     return res.status(200).json({
       success: true,

@@ -6,7 +6,7 @@ import { Button, FormField, Spinner, Toast, useToast } from '../components/ui';
 import { validateFullName, validatePassword, validatePhone } from '../utils/validators';
 
 export function Profile() {
-  const { user, updateUser } = useAuth();
+  const { user, login, updateUser } = useAuth();
   const toast = useToast();
   const { data, loading, error: fetchError } = useFetch('/users/me');
   const { data: loyaltyData } = useFetch('/loyalty/me');
@@ -139,10 +139,17 @@ export function Profile() {
 
     setSavingPassword(true);
     try {
-      await api.put('/users/me', {
+      const response = await api.put('/users/me', {
         currentPassword: passwordValues.currentPassword,
         newPassword: passwordValues.newPassword,
       });
+
+      const responseData = response.data?.data || {};
+      if (responseData.token && responseData.user && typeof login === 'function') {
+        login({ token: responseData.token, user: responseData.user });
+      } else if (responseData.user) {
+        updateUser(responseData.user);
+      }
 
       setPasswordValues({
         currentPassword: '',
@@ -150,7 +157,23 @@ export function Profile() {
         confirmPassword: '',
       });
       setPasswordErrors({});
-      toast.success('Đổi mật khẩu thành công!');
+
+      if (responseData.emailSent === false) {
+        const mailErrMsg =
+          response.data?.message ||
+          `Đổi mật khẩu thành công nhưng gửi email thông báo thất bại: ${responseData.emailError || 'Lỗi cấu hình SMTP'}.`;
+        setPasswordServerError(mailErrMsg);
+        if (typeof toast.warning === 'function') {
+          toast.warning(mailErrMsg);
+        } else {
+          toast.error(mailErrMsg);
+        }
+      } else {
+        toast.success(
+          response.data?.message ||
+            'Đổi mật khẩu thành công! Email thông báo đã được gửi đến hộp thư của bạn.'
+        );
+      }
     } catch (err) {
       setPasswordServerError(getErrorMessage(err, 'Không thể đổi mật khẩu.'));
     } finally {

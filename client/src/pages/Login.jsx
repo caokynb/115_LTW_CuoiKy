@@ -132,14 +132,20 @@ export function Login() {
           required
         />
 
+        <div className="flex justify-end">
+          <Link
+            to="/forgot-password"
+            data-testid="forgot-password-link"
+            className="text-sm font-semibold text-brand-600 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded dark:text-brand-300 dark:hover:text-brand-200"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
+
         <Button type="submit" fullWidth loading={submitting} size="lg">
           Đăng nhập
         </Button>
       </form>
-
-      <p className="mt-4 text-right text-sm">
-        <Link to="/forgot-password" className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200">Quên mật khẩu?</Link>
-      </p>
 
       <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
         Chưa có tài khoản?{' '}

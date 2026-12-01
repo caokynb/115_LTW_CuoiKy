@@ -1,24 +1,13 @@
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { signToken } = require('../utils/token');
+const {
+  sendPasswordResetEmail,
+  sendPasswordChangedEmail,
+} = require('../services/email.service');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
-let resetMailer;
-
-const getResetMailer = () => {
-  if (resetMailer) return resetMailer;
-  resetMailer = process.env.SMTP_HOST && process.env.SMTP_USER
-    ? nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    })
-    : nodemailer.createTransport({ jsonTransport: true });
-  return resetMailer;
-};
 
 /**
  * Xử lý làm sạch đối tượng User trước khi trả về Client
@@ -143,12 +132,18 @@ const forgotPassword = async (req, res, next) => {
 
       const clientUrl = (process.env.CLIENT_URL || 'http://localhost:3000').split(',')[0].trim();
       const resetUrl = `${clientUrl.replace(/\/$/, '')}/reset-password/${resetToken}`;
-      await getResetMailer().sendMail({
-        from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@cinehub.local',
-        to: user.email,
-        subject: 'Đặt lại mật khẩu CineHub',
-        text: `Mở liên kết sau để đặt lại mật khẩu (có hiệu lực trong 15 phút): ${resetUrl}`,
-      });
+      const mailResult = await sendPasswordResetEmail(user, resetUrl);
+      if (!mailResult.success) {
+        user.passwordResetTokenHash = undefined;
+        user.passwordResetExpiresAt = undefined;
+        await user.save();
+        return next(
+          new AppError(
+            `Không thể gửi email đặt lại mật khẩu: ${mailResult.error || 'Lỗi cấu hình SMTP'}. Vui lòng thử lại sau.`,
+            502
+          )
+        );
+      }
     }
     res.status(200).json({ success: true, message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi đến hộp thư của bạn.' });
   } catch (error) {
@@ -172,7 +167,18 @@ const resetPassword = async (req, res, next) => {
     user.passwordResetExpiresAt = undefined;
     user.tokenVersion = (Number(user.tokenVersion) || 0) + 1;
     await user.save();
-    res.status(200).json({ success: true, message: 'Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.' });
+
+    const mailResult = await sendPasswordChangedEmail(user, { source: 'reset' });
+    res.status(200).json({
+      success: true,
+      message: mailResult.success
+        ? 'Mật khẩu đã được cập nhật. Vui lòng đăng nhập lại.'
+        : `Mật khẩu đã được cập nhật, nhưng gửi email thông báo thất bại: ${mailResult.error || 'Lỗi cấu hình SMTP'}.`,
+      data: {
+        emailSent: mailResult.success,
+        emailError: mailResult.success ? null : (mailResult.error || 'Không thể gửi email thông báo.'),
+      },
+    });
   } catch (error) {
     next(error);
   }

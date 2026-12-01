@@ -18,8 +18,15 @@ export default function ResetPassword() {
     setSubmitting(true);
     setError('');
     try {
-      await api.post('/auth/reset-password', { token, password });
-      navigate('/login', { replace: true, state: { notice: 'Mật khẩu đã được cập nhật. Hãy đăng nhập lại.' } });
+      const response = await api.post('/auth/reset-password', { token, password });
+      navigate('/login', {
+        replace: true,
+        state: {
+          notice:
+            response.data?.message ||
+            'Mật khẩu đã được cập nhật. Hãy đăng nhập lại.',
+        },
+      });
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Liên kết không hợp lệ hoặc đã hết hạn.'));
     } finally {

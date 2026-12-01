@@ -1,14 +1,23 @@
-const { describe, it, beforeEach } = require('node:test');
+const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   sendBookingConfirmationEmail,
+  sendPasswordResetEmail,
+  sendPasswordChangedEmail,
   getSentEmails,
   clearSentEmails,
+  resetTransporter,
+  setTransporterForTesting,
 } = require('../services/email.service');
 
 describe('Ticket Confirmation Email Service (feat/email-ticket)', () => {
   beforeEach(() => {
     clearSentEmails();
+    resetTransporter();
+  });
+
+  afterEach(() => {
+    resetTransporter();
   });
 
   it('gửi email xác nhận vé điện tử thành công với đầy đủ mã QR và thông tin suất chiếu', async () => {
@@ -90,5 +99,54 @@ describe('Ticket Confirmation Email Service (feat/email-ticket)', () => {
     assert.ok(!email.html.includes('<script>alert(1)</script>'));
     assert.ok(email.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
     assert.ok(email.html.includes('&lt;b&gt;Hacker&lt;/b&gt;'));
+  });
+
+  it('gửi email đặt lại mật khẩu chứa liên kết hợp lệ và escape HTML', async () => {
+    const resetUrl = 'http://localhost:3000/reset-password/abc123token';
+    const res = await sendPasswordResetEmail(
+      { fullName: 'Tuấn <Tú>', email: 'reset@cinehub.local' },
+      resetUrl
+    );
+    assert.equal(res.success, true);
+    const sent = getSentEmails();
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].type, 'password-reset');
+    assert.ok(sent[0].html.includes(resetUrl));
+    assert.ok(sent[0].html.includes('Tuấn &lt;Tú&gt;'));
+  });
+
+  it('gửi email thông báo đổi mật khẩu thành công kèm cảnh báo thu hồi phiên cũ', async () => {
+    const res = await sendPasswordChangedEmail(
+      { fullName: 'Dương Tuấn Tú', email: 'profile@cinehub.local' },
+      { source: 'profile' }
+    );
+    assert.equal(res.success, true);
+    const sent = getSentEmails();
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].type, 'password-changed');
+    assert.ok(sent[0].html.includes('trang Hồ sơ cá nhân'));
+    assert.ok(sent[0].html.includes('tự động đăng xuất'));
+  });
+
+  it('trả về lỗi rõ ràng khi SMTP gửi email thất bại', async () => {
+    setTransporterForTesting({
+      sendMail: async () => {
+        throw new Error('SMTP auth failed: 535 Invalid credentials');
+      },
+    });
+
+    const resetRes = await sendPasswordResetEmail(
+      { fullName: 'User', email: 'fail@cinehub.local' },
+      'http://localhost:3000/reset-password/tok'
+    );
+    assert.equal(resetRes.success, false);
+    assert.ok(resetRes.error.includes('535 Invalid credentials'));
+
+    const changedRes = await sendPasswordChangedEmail(
+      { fullName: 'User', email: 'fail@cinehub.local' },
+      { source: 'profile' }
+    );
+    assert.equal(changedRes.success, false);
+    assert.ok(changedRes.error.includes('535 Invalid credentials'));
   });
 });
