@@ -21,7 +21,7 @@ export function ShowtimeChip({ showtime, onSelect }) {
 
   const start = new Date(showtime.startTime);
   const isInvalid = !Number.isFinite(start.getTime());
-  const isPast = !isInvalid && start.getTime() <= Date.now();
+  const isPast = Boolean(showtime.isPast) || (!isInvalid && start.getTime() <= Date.now());
   const room = showtime.roomId && typeof showtime.roomId === 'object'
     ? showtime.roomId.name
     : '';
@@ -35,11 +35,11 @@ export function ShowtimeChip({ showtime, onSelect }) {
       type="button"
       disabled={disabled}
       onClick={() => !disabled && onSelect?.(showtime)}
-      aria-label="Chọn ghế"
+      aria-label={isPast ? 'Suất chiếu đã qua giờ' : 'Chọn ghế'}
       aria-describedby={`showtime-description-${showtime._id}`}
       className={`flex min-h-[44px] min-w-[180px] flex-col rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-cinema-bg ${
         disabled
-          ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400 dark:border-cinema-borderSubtle dark:bg-cinema-card dark:text-neutral-500'
+          ? 'cursor-not-allowed border-neutral-300 bg-neutral-200/80 text-neutral-500 opacity-75 dark:border-neutral-700 dark:bg-neutral-800/80 dark:text-neutral-500'
           : 'border-neutral-200 bg-white text-neutral-800 hover:border-brand-500 hover:bg-brand-50 dark:border-cinema-border dark:bg-cinema-card dark:text-neutral-100 dark:hover:border-brand-400 dark:hover:bg-cinema-elevated'
       }`}
     >

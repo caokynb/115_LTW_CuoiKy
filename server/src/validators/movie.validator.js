@@ -68,8 +68,8 @@ const validateMovieInput = (data, isUpdate = false) => {
     // 6. Kiểm tra Trạng thái (status)
     // Lưu ý: Khi tạo mới nếu không truyền status thì Schema tự gán mặc định 'coming_soon', nên chỉ kiểm tra khi status được truyền vào
     if (status !== undefined) {
-        if (!['now_showing', 'coming_soon'].includes(status)) {
-            errors.push("Trạng thái phim chỉ chấp nhận 'now_showing' hoặc 'coming_soon'!");
+        if (!['now_showing', 'coming_soon', 'ended'].includes(status)) {
+            errors.push("Trạng thái phim chỉ chấp nhận 'now_showing', 'coming_soon' hoặc 'ended'!");
         }
     }
 

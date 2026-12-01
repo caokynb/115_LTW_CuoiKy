@@ -30,6 +30,7 @@ export function BookingSummary({
   onCheckout,
   loading = false,
   disabled = false,
+  isPastShowtime = false,
   className = '',
 }) {
   const effectiveVipPrice = vipPrice || standardPrice;
@@ -233,13 +234,19 @@ export function BookingSummary({
           variant="primary"
           size="lg"
           fullWidth
-          disabled={selectedSeats.length === 0 || loading || disabled}
+          disabled={isPastShowtime || selectedSeats.length === 0 || loading || disabled}
           loading={loading}
           onClick={onCheckout}
           data-testid="btn-checkout"
-          className="w-full py-3 text-base font-bold shadow-md"
+          className={`w-full py-3 text-base font-bold ${
+            isPastShowtime
+              ? '!cursor-not-allowed !bg-neutral-300 !text-neutral-600 shadow-none dark:!bg-neutral-700 dark:!text-neutral-400'
+              : 'shadow-md'
+          }`}
         >
-          {disabled
+          {isPastShowtime
+            ? 'Suất chiếu đã qua giờ'
+            : disabled
             ? 'Admin không thể đặt vé'
             : selectedSeats.length > 0
             ? `Tiếp tục đặt vé (${selectedSeats.length} ghế)`

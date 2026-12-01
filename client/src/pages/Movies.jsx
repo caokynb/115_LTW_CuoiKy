@@ -15,7 +15,9 @@ export function Movies() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // lấy các bộ lọc từ URL
-  const currentTab = searchParams.get('status') === 'coming_soon' ? 'coming_soon' : 'now_showing';
+  const rawStatus = searchParams.get('status');
+  const currentTab =
+    rawStatus === 'coming_soon' || rawStatus === 'ended' ? rawStatus : 'now_showing';
   const currentPage = Math.max(1, parseInt(searchParams.get('page'), 10) || 1);
   const currentQ = searchParams.get('q') || '';
   const currentGenre = searchParams.get('genre') || '';
@@ -156,11 +158,12 @@ export function Movies() {
           </p>
         </div>
 
-        {/* Thanh chọn 2 tab: Đang chiếu / Sắp chiếu */}
+        {/* Thanh chọn 3 tab: Đang chiếu / Sắp chiếu / Đã chiếu */}
         <div className="inline-flex w-full rounded-xl bg-slate-200/80 p-1 dark:bg-slate-800 sm:w-auto">
           <button
             type="button"
             onClick={() => handleTabChange('now_showing')}
+            data-testid="tab-now-showing"
             className={`min-h-[44px] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all sm:flex-initial ${currentTab === 'now_showing'
                 ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -172,12 +175,25 @@ export function Movies() {
           <button
             type="button"
             onClick={() => handleTabChange('coming_soon')}
+            data-testid="tab-coming-soon"
             className={`min-h-[44px] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all sm:flex-initial ${currentTab === 'coming_soon'
                 ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
           >
             Sắp chiếu
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('ended')}
+            data-testid="tab-ended"
+            className={`min-h-[44px] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-all sm:flex-initial ${currentTab === 'ended'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+          >
+            Đã chiếu
           </button>
         </div>
       </div>
@@ -294,7 +310,9 @@ export function Movies() {
               ? 'Không tìm thấy bộ phim phù hợp'
               : currentTab === 'now_showing'
                 ? 'Hiện chưa có phim nào đang chiếu'
-                : 'Hiện chưa có phim nào sắp chiếu'
+                : currentTab === 'ended'
+                  ? 'Hiện chưa có phim nào đã chiếu'
+                  : 'Hiện chưa có phim nào sắp chiếu'
           }
           emptyDescription={
             hasActiveFilters

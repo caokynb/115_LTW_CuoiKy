@@ -90,6 +90,7 @@ export function MovieDetail() {
   const [pendingShowtimeId, setPendingShowtimeId] = useState(null);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [backdropLoadFailed, setBackdropLoadFailed] = useState(false);
+  const [showtimeSummary, setShowtimeSummary] = useState(null);
 
   // Gọi API lấy chi tiết phim khi id thay đổi
   useEffect(() => {
@@ -203,7 +204,12 @@ export function MovieDetail() {
   const poster = movie.posterUrl || DEFAULT_POSTER;
   const backdrop = (movie.backdropUrl || '').trim();
   const showBackdrop = Boolean(backdrop) && !backdropLoadFailed;
-  const isNowShowing = status === 'now_showing';
+  const isEnded =
+    status === 'ended' ||
+    (movie.hasAnyShowtimes && movie.hasUpcomingShowtimes === false) ||
+    Boolean(showtimeSummary?.allPast);
+  const isNowShowing = status === 'now_showing' && !isEnded;
+  const canBook = isNowShowing && !(showtimeSummary && showtimeSummary.upcomingCount === 0);
   const ageMeta = AGE_RATING_META[ageRating] || AGE_RATING_META.P;
 
   // kiểm tra nhãn độ tuổi trước khi cho chuyển sang trang chọn ghế
@@ -298,9 +304,13 @@ export function MovieDetail() {
 
             {/* Thông tin chính của phim */}
             <div className="flex min-w-0 flex-1 flex-col justify-center">
-              {/* Nhãn trạng thái đang chiếu / sắp chiếu và độ tuổi */}
+              {/* Nhãn trạng thái đang chiếu / sắp chiếu / đã chiếu và độ tuổi */}
               <div className="mb-3 flex flex-wrap items-center gap-2.5">
-                {isNowShowing ? (
+                {isEnded ? (
+                  <span className="inline-flex items-center rounded-md bg-slate-600/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                    Đã chiếu
+                  </span>
+                ) : isNowShowing ? (
                   <span className="inline-flex items-center rounded-md bg-emerald-500/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
                     Đang chiếu
                   </span>
@@ -349,14 +359,24 @@ export function MovieDetail() {
 
               {/* Các nút bấm thao tác: Đặt vé & Xem trailer */}
               <div className="mt-8 flex flex-wrap gap-3">
-                {isNowShowing && (
+                {canBook ? (
                   <Button variant="primary" size="md" onClick={scrollToBooking}>
                     <svg className="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                     </svg>
                     Đặt vé ngay
                   </Button>
-                )}
+                ) : isEnded ? (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    disabled
+                    data-testid="movie-ended-cta"
+                    className="cursor-not-allowed !bg-neutral-600/60 !text-neutral-300"
+                  >
+                    Đã hết suất chiếu
+                  </Button>
+                ) : null}
 
                 {trailerYoutubeId && (
                   <Button variant="secondary" size="md" onClick={() => setIsTrailerOpen(true)}>
@@ -401,10 +421,21 @@ export function MovieDetail() {
             movieId={id}
             cinemaId={cinemaId}
             onSelectShowtime={(showtime) => handleSelectShowtime(showtime._id)}
-            emptyTitle={isNowShowing ? 'Chưa có suất chiếu cho phim này' : 'Phim sắp chiếu - Chưa mở bán vé'}
-            emptyDescription={isNowShowing
-              ? 'Hiện tại hệ thống chưa xếp lịch chiếu mới cho phim này. Vui lòng quay lại sau!'
-              : 'Lịch chiếu sẽ được mở trước ngày khởi chiếu vài ngày. Hãy theo dõi thường xuyên nhé!'}
+            onShowtimesLoaded={setShowtimeSummary}
+            emptyTitle={
+              isEnded
+                ? 'Phim đã kết thúc lịch chiếu'
+                : isNowShowing
+                ? 'Chưa có suất chiếu cho phim này'
+                : 'Phim sắp chiếu - Chưa mở bán vé'
+            }
+            emptyDescription={
+              isEnded
+                ? 'Toàn bộ suất chiếu của bộ phim này đã kết thúc.'
+                : isNowShowing
+                ? 'Hiện tại hệ thống chưa xếp lịch chiếu mới cho phim này. Vui lòng quay lại sau!'
+                : 'Lịch chiếu sẽ được mở trước ngày khởi chiếu vài ngày. Hãy theo dõi thường xuyên nhé!'
+            }
           />
         </section>
 

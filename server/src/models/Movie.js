@@ -33,8 +33,8 @@ const movieSchema = new mongoose.Schema(
         status: {
             type: String,
             enum: {
-                values: ['now_showing', 'coming_soon'],
-                message: 'Trạng thái chỉ chấp nhận now_showing hoặc coming_soon',
+                values: ['now_showing', 'coming_soon', 'ended'],
+                message: 'Trạng thái chỉ chấp nhận now_showing, coming_soon hoặc ended',
             },
             default: 'coming_soon',
             index: true,

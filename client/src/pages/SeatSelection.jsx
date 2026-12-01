@@ -143,9 +143,16 @@ export function SeatSelection() {
     (movie && (movie._id || movie.id)) ||
     (typeof showtime.movieId === 'string' ? showtime.movieId : null);
   const roomName = room.name || 'Phòng chiếu';
+  const isPastShowtime =
+    Boolean(showtime.isPast) ||
+    (Boolean(showtime.startTime) && new Date(showtime.startTime).getTime() <= Date.now());
 
   // khi bấm chọn hoặc bỏ chọn ghế: cập nhật Redux đồng thời phát tín hiệu Socket.io sang người dùng khác
   const handleSeatToggle = (seat) => {
+    if (isPastShowtime) {
+      toast.error('Suất chiếu đã qua giờ, không thể chọn ghế.');
+      return;
+    }
     const alreadySelected = selectedSeats.some(
       (s) => s.row === seat.row && Number(s.number) === Number(seat.number)
     );
@@ -208,6 +215,10 @@ export function SeatSelection() {
   };
 
   const handleCheckout = () => {
+    if (isPastShowtime) {
+      toast.error('Suất chiếu đã qua giờ, không thể đặt vé.');
+      return;
+    }
     if (selectedSeats.length === 0) {
       toast.error('Vui lòng chọn ít nhất một ghế.');
       return;
@@ -240,8 +251,18 @@ export function SeatSelection() {
           </p>
           {error && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300" role="status">Chưa cập nhật được trạng thái ghế mới nhất. Đang thử lại tự động.</p>}
         </div>
-        <CountdownTimer movieId={movieId} />
+        {!isPastShowtime && <CountdownTimer movieId={movieId} />}
       </header>
+
+      {isPastShowtime && (
+        <div
+          role="alert"
+          data-testid="past-showtime-banner"
+          className="rounded-xl border border-neutral-300 bg-neutral-100 p-4 text-sm font-medium text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800/80 dark:text-neutral-300"
+        >
+          Suất chiếu này đã qua giờ chiếu. Không thể chọn ghế hoặc đặt vé cho suất chiếu này.
+        </div>
+      )}
 
       {/* Thanh tiến trình 2 bước: Chọn ghế -> Chọn combo bắp nước */}
       <nav aria-label="Các bước đặt vé" className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
@@ -260,7 +281,9 @@ export function SeatSelection() {
         <span className="text-neutral-400" aria-hidden="true">→</span>
         <button
           type="button"
+          disabled={isPastShowtime}
           onClick={() => {
+            if (isPastShowtime) return;
             if (selectedSeats.length === 0) {
               toast.error('Vui lòng chọn ít nhất một ghế trước khi chọn combo.');
               return;
@@ -268,7 +291,7 @@ export function SeatSelection() {
             setStep('snacks');
           }}
           data-testid="step-snacks-tab"
-          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 transition-colors ${
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             step === 'snacks'
               ? 'bg-rose-600 text-white shadow-sm'
               : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-cinema-borderSubtle dark:bg-cinema-card dark:text-neutral-200'
@@ -281,7 +304,12 @@ export function SeatSelection() {
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {step === 'seats' ? (
-            <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card" aria-label="Sơ đồ phòng chiếu">
+            <section
+              className={`rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card ${
+                isPastShowtime ? 'pointer-events-none select-none opacity-50 grayscale' : ''
+              }`}
+              aria-label="Sơ đồ phòng chiếu"
+            >
               <SeatMap
                 rows={showtime.rows || room.rows || 8}
                 seatsPerRow={showtime.seatsPerRow || room.seatsPerRow || 10}
@@ -317,6 +345,7 @@ export function SeatSelection() {
           vipCount={vipCount}
           totalAmount={totalAmount}
           onCheckout={handleCheckout}
+          isPastShowtime={isPastShowtime}
         />
       </div>
 

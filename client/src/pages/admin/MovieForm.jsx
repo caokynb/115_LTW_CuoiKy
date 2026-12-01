@@ -132,7 +132,7 @@ export function MovieForm() {
           genresInput: Array.isArray(movie.genres) ? movie.genres.join(', ') : '',
           duration: movie.duration ? String(movie.duration) : '',
           releaseDate: dateStr,
-          status: movie.status === 'coming_soon' ? 'coming_soon' : 'now_showing',
+          status: ['now_showing', 'coming_soon', 'ended'].includes(movie.status) ? movie.status : 'now_showing',
           ageRating: AGE_RATINGS.includes(movie.ageRating) ? movie.ageRating : 'P',
           formats: Array.isArray(movie.formats) && movie.formats.length ? movie.formats : ['2D'],
           audioOptions: Array.isArray(movie.audioOptions) && movie.audioOptions.length ? movie.audioOptions : ['subtitled'],
@@ -458,6 +458,7 @@ export function MovieForm() {
               >
                 <option value="now_showing">Đang chiếu</option>
                 <option value="coming_soon">Sắp chiếu</option>
+                <option value="ended">Đã chiếu</option>
               </select>
             </div>
 

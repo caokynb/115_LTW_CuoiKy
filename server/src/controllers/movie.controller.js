@@ -24,6 +24,39 @@ const normalizePosterUrls = (rawPosterUrls, primaryPosterUrl) => {
 };
 
 /**
+ * Xác định các phim có suất chiếu nhưng toàn bộ suất đã qua giờ (tự động phân loại 'ended')
+ */
+const getShowtimeStatusSets = async () => {
+    const now = new Date();
+    const [anyIds, upcomingIds] = await Promise.all([
+        Showtime.distinct('movieId'),
+        Showtime.distinct('movieId', { startTime: { $gt: now } }),
+    ]);
+
+    const upcomingSet = new Set(upcomingIds.map((id) => String(id)));
+    const anySet = new Set(anyIds.map((id) => String(id)));
+    const autoEndedObjectIds = anyIds.filter((id) => !upcomingSet.has(String(id)));
+    const autoEndedSet = new Set(autoEndedObjectIds.map((id) => String(id)));
+
+    return { anySet, upcomingSet, autoEndedObjectIds, autoEndedSet };
+};
+
+const enrichMovieStatus = (movieDoc, { anySet, upcomingSet, autoEndedSet }) => {
+    const obj = movieDoc.toObject ? movieDoc.toObject() : { ...movieDoc };
+    const idStr = String(obj._id);
+    const hasAnyShowtimes = anySet.has(idStr);
+    const hasUpcomingShowtimes = upcomingSet.has(idStr);
+    const isAutoEnded = obj.status === 'now_showing' && autoEndedSet.has(idStr);
+
+    if (isAutoEnded) {
+        obj.status = 'ended';
+    }
+    obj.hasAnyShowtimes = hasAnyShowtimes;
+    obj.hasUpcomingShowtimes = hasUpcomingShowtimes;
+    return obj;
+};
+
+/**
  * @route   GET /api/movies
  * @desc    Lấy danh sách phim có phân trang, tìm kiếm theo tên và lọc theo thể loại, trạng thái, ngày chiếu
  * @access  Public
@@ -46,6 +79,8 @@ const getMovies = async (req, res, next) => {
         } = req.query;
 
         const query = {};
+        const andConditions = [];
+        const statusSets = await getShowtimeStatusSets();
 
         // 1. Tìm kiếm theo tên phim ($regex không phân biệt hoa thường, đã escape ký tự đặc biệt)
         if (q && q.trim() !== '') {
@@ -58,9 +93,28 @@ const getMovies = async (req, res, next) => {
             query.genres = { $in: [genre.trim()] };
         }
 
-        // 3. Lọc theo trạng thái ('now_showing' hoặc 'coming_soon')
+        // 3. Lọc theo trạng thái ('now_showing', 'coming_soon' hoặc 'ended')
         if (status && status.trim() !== '') {
-            query.status = status.trim();
+            const trimmedStatus = status.trim();
+            if (trimmedStatus === 'now_showing') {
+                andConditions.push({
+                    status: 'now_showing',
+                    ...(statusSets.autoEndedObjectIds.length > 0
+                        ? { _id: { $nin: statusSets.autoEndedObjectIds } }
+                        : {}),
+                });
+            } else if (trimmedStatus === 'ended') {
+                andConditions.push({
+                    $or: [
+                        { status: 'ended' },
+                        ...(statusSets.autoEndedObjectIds.length > 0
+                            ? [{ status: 'now_showing', _id: { $in: statusSets.autoEndedObjectIds } }]
+                            : []),
+                    ],
+                });
+            } else {
+                query.status = trimmedStatus;
+            }
         }
         if (format && ['2D', '3D', 'IMAX'].includes(format)) query.formats = format;
         if (audio && ['subtitled', 'dubbed'].includes(audio)) query.audioOptions = audio;
@@ -80,7 +134,11 @@ const getMovies = async (req, res, next) => {
             const movieIds = await Showtime.distinct('movieId', {
                 startTime: { $gte: from, $lt: until },
             });
-            query._id = { $in: movieIds };
+            andConditions.push({ _id: { $in: movieIds } });
+        }
+
+        if (andConditions.length > 0) {
+            query.$and = andConditions;
         }
 
         // Giữ releaseDate/fromDate/toDate để tương thích các màn hình cũ.
@@ -107,10 +165,12 @@ const getMovies = async (req, res, next) => {
         const skip = (currentPage - 1) * limitPerPage;
 
         // Chạy song song 2 truy vấn lấy dữ liệu và tổng số lượng
-        const [movies, total] = await Promise.all([
+        const [rawMovies, total] = await Promise.all([
             Movie.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitPerPage),
             Movie.countDocuments(query),
         ]);
+
+        const movies = rawMovies.map((m) => enrichMovieStatus(m, statusSets));
 
         return res.status(200).json({
             success: true,
@@ -132,7 +192,33 @@ const getMovieGenres = async (req, res, next) => {
 
         // nếu truyền status thì lọc trước khi gom nhóm
         if (status && status.trim() !== '') {
-            pipeline.push({ $match: { status: status.trim() } });
+            const trimmedStatus = status.trim();
+            if (trimmedStatus === 'now_showing' || trimmedStatus === 'ended') {
+                const statusSets = await getShowtimeStatusSets();
+                if (trimmedStatus === 'now_showing') {
+                    pipeline.push({
+                        $match: {
+                            status: 'now_showing',
+                            ...(statusSets.autoEndedObjectIds.length > 0
+                                ? { _id: { $nin: statusSets.autoEndedObjectIds } }
+                                : {}),
+                        },
+                    });
+                } else {
+                    pipeline.push({
+                        $match: {
+                            $or: [
+                                { status: 'ended' },
+                                ...(statusSets.autoEndedObjectIds.length > 0
+                                    ? [{ status: 'now_showing', _id: { $in: statusSets.autoEndedObjectIds } }]
+                                    : []),
+                            ],
+                        },
+                    });
+                }
+            } else {
+                pipeline.push({ $match: { status: trimmedStatus } });
+            }
         }
 
         pipeline.push(
@@ -175,7 +261,10 @@ const getMovieById = async (req, res, next) => {
         if (!mongoose.isObjectIdOrHexString(id)) {
             return next(new AppError('Không tìm thấy phim với ID này!', 404));
         }
-        const movie = await Movie.findById(id);
+        const [movie, statusSets] = await Promise.all([
+            Movie.findById(id),
+            getShowtimeStatusSets(),
+        ]);
 
         if (!movie) {
             return next(new AppError('Không tìm thấy phim với ID này!', 404));
@@ -183,7 +272,7 @@ const getMovieById = async (req, res, next) => {
 
         return res.status(200).json({
             success: true,
-            data: movie,
+            data: enrichMovieStatus(movie, statusSets),
         });
     } catch (error) {
         next(error);

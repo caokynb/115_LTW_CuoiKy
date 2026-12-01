@@ -55,7 +55,7 @@ const showOverlapError = (showtime) => {
 
 const getShowtimes = async (req, res, next) => {
   try {
-    const { movieId, roomId, date, cinemaId } = req.query;
+    const { movieId, roomId, date, cinemaId, upcoming } = req.query;
     const page = Number.parseInt(req.query.page, 10) || 1;
     const limit = Number.parseInt(req.query.limit, 10) || 20;
 
@@ -97,8 +97,17 @@ const getShowtimes = async (req, res, next) => {
       const until = new Date(from.getTime() + 24 * 60 * 60 * 1000);
       filter.startTime = { $gte: from, $lt: until };
     }
+    if (upcoming === 'true' || upcoming === '1') {
+      const now = new Date();
+      if (filter.startTime) {
+        const existingGte = filter.startTime.$gte;
+        filter.startTime.$gte = existingGte && existingGte > now ? existingGte : now;
+      } else {
+        filter.startTime = { $gt: now };
+      }
+    }
 
-    const [data, total] = await Promise.all([
+    const [rawData, total] = await Promise.all([
       Showtime.find(filter)
         .populate('movieId', 'title duration posterUrl')
         .populate({ path: 'roomId', select: 'name rows seatsPerRow vipRows disabledSeats cinemaId', populate: { path: 'cinemaId', select: 'name address' } })
@@ -107,6 +116,13 @@ const getShowtimes = async (req, res, next) => {
         .limit(limit),
       Showtime.countDocuments(filter),
     ]);
+
+    const nowMs = Date.now();
+    const data = rawData.map((st) => {
+      const obj = st.toObject();
+      obj.isPast = new Date(obj.startTime).getTime() <= nowMs;
+      return obj;
+    });
 
     return res.status(200).json({
       success: true,
@@ -144,6 +160,7 @@ const getShowtimeById = async (req, res, next) => {
     data.vipRows = room?.vipRows || [];
     data.soldSeats = soldTickets.map(({ row, number }) => ({ row, number }));
     data.disabledSeats = [...(data.disabledSeats || []), ...(room?.disabledSeats || [])];
+    data.isPast = new Date(showtime.startTime).getTime() <= Date.now();
 
     return res.status(200).json({ success: true, data });
   } catch (error) {

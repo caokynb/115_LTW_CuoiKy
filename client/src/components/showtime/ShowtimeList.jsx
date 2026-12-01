@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api, { getErrorMessage } from '../../api/axios';
 import { Button, EmptyState, Spinner } from '../ui';
@@ -31,7 +31,7 @@ const formatDayLabel = (dateKey) => {
   return dateKey === today ? `Hôm nay · ${label}` : label;
 };
 
-export function ShowtimeList({ movieId, cinemaId = '', onSelectShowtime, emptyTitle = 'Chưa có suất chiếu', emptyDescription = 'Phim hiện chưa có lịch chiếu. Vui lòng quay lại sau.' }) {
+export function ShowtimeList({ movieId, cinemaId = '', onSelectShowtime, onShowtimesLoaded, emptyTitle = 'Chưa có suất chiếu', emptyDescription = 'Phim hiện chưa có lịch chiếu. Vui lòng quay lại sau.' }) {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [showtimes, setShowtimes] = useState([]);
@@ -39,6 +39,11 @@ export function ShowtimeList({ movieId, cinemaId = '', onSelectShowtime, emptyTi
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const onShowtimesLoadedRef = useRef(onShowtimesLoaded);
+
+  useEffect(() => {
+    onShowtimesLoadedRef.current = onShowtimesLoaded;
+  }, [onShowtimesLoaded]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,7 +76,20 @@ export function ShowtimeList({ movieId, cinemaId = '', onSelectShowtime, emptyTi
           if (Array.isArray(response.data.data)) items.push(...response.data.data);
         }
 
-        if (!controller.signal.aborted) setShowtimes(items);
+        if (!controller.signal.aborted) {
+          setShowtimes(items);
+          if (typeof onShowtimesLoadedRef.current === 'function') {
+            const nowMs = Date.now();
+            const upcomingCount = items.filter(
+              (st) => !st.isPast && new Date(st.startTime).getTime() > nowMs
+            ).length;
+            onShowtimesLoadedRef.current({
+              total: items.length,
+              upcomingCount,
+              allPast: items.length > 0 && upcomingCount === 0,
+            });
+          }
+        }
       } catch (requestError) {
         if (!controller.signal.aborted) {
           setError(getErrorMessage(requestError, 'Không tải được lịch chiếu.'));
@@ -105,6 +123,9 @@ export function ShowtimeList({ movieId, cinemaId = '', onSelectShowtime, emptyTi
   const selectedDate = dates.includes(activeDate) ? activeDate : dates[0] || '';
 
   const selectShowtime = (showtime) => {
+    if (showtime?.isPast || new Date(showtime?.startTime).getTime() <= Date.now()) {
+      return;
+    }
     if (onSelectShowtime) {
       onSelectShowtime(showtime);
       return;
