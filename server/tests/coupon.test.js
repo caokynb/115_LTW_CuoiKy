@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // bỏ qua nếu môi trường không cho phép đổi DNS
 }
 
 const dotenv = require('dotenv');
@@ -195,7 +194,7 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
         showtimeId: testShowtime._id,
         seats: [{ row: 'A', number: 1 }],
         couponCode: validCoupon.code,
-        totalPrice: 1, // cố tình gửi giá giả từ client
+        totalPrice: 1,
       }),
     });
     const body = await res.json();
@@ -203,7 +202,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     const booking = body.data.booking;
     createdBookingIds.push(booking._id);
 
-    // 1 ghế thường 100.000đ giảm 10% -> còn 90.000đ do server tự tính
     assert.equal(booking.originalPrice, 100000);
     assert.equal(booking.discountAmount, 14500);
     assert.equal(booking.totalPrice, 85500);
@@ -214,7 +212,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
   });
 
   it('Admin CRUD voucher: chặn member (403), validate đầu vào (400/409), tạo/sửa/khóa-mở/xóa thành công', async () => {
-    // 1. Chưa đăng nhập -> 401; member -> 403
     const unauthRes = await fetch(`${baseUrl}/api/coupons`);
     assert.equal(unauthRes.status, 401);
 
@@ -239,7 +236,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     });
     assert.equal(memberCreateRes.status, 403);
 
-    // 2. Validate đầu vào khi Admin tạo voucher sai
     const invalidPercentRes = await fetch(`${baseUrl}/api/coupons`, {
       method: 'POST',
       headers: {
@@ -272,7 +268,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     });
     assert.equal(pastDateRes.status, 400);
 
-    // 3. Admin tạo mới thành công (201)
     const adminCode = `ADMIN_${Date.now()}`;
     const createRes = await fetch(`${baseUrl}/api/coupons`, {
       method: 'POST',
@@ -296,7 +291,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     createdCouponIds.push(created._id);
     assert.equal(created.code, adminCode.toUpperCase());
 
-    // 4. Tạo trùng mã -> 409
     const dupRes = await fetch(`${baseUrl}/api/coupons`, {
       method: 'POST',
       headers: {
@@ -313,7 +307,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     });
     assert.equal(dupRes.status, 409);
 
-    // 5. Admin lấy danh sách
     const listRes = await fetch(`${baseUrl}/api/coupons`, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -322,7 +315,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     assert.ok(Array.isArray(listBody.data));
     assert.ok(listBody.data.some((c) => c._id === created._id));
 
-    // 6. Admin cập nhật voucher
     const updateRes = await fetch(`${baseUrl}/api/coupons/${created._id}`, {
       method: 'PUT',
       headers: {
@@ -345,7 +337,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     assert.equal(updateBody.data.discountType, 'percent');
     assert.equal(updateBody.data.discountValue, 20);
 
-    // 7. Admin khóa / mở voucher
     const toggleRes = await fetch(`${baseUrl}/api/coupons/${created._id}/toggle`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -354,7 +345,6 @@ describe('Coupon API & Server Discount Calculation (A12)', () => {
     const toggleBody = await toggleRes.json();
     assert.equal(toggleBody.data.isActive, false);
 
-    // 8. Admin xóa voucher
     const deleteRes = await fetch(`${baseUrl}/api/coupons/${created._id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${adminToken}` },

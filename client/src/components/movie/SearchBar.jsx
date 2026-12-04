@@ -1,6 +1,5 @@
 import React from 'react';
 
-// thanh tìm kiếm phim theo tên
 export function SearchBar({
   value = '',
   onChange,

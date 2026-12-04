@@ -5,7 +5,6 @@ import { useTheme } from '../context/ThemeContext';
 import CinemaSelector from '../components/cinema/CinemaSelector';
 import { Button, getButtonClasses } from '../components/ui';
 
-// style link điều hướng trên thanh topbar desktop
 const navLinkClass = ({ isActive }) =>
   `inline-flex min-h-[38px] items-center whitespace-nowrap rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 ${
     isActive
@@ -13,7 +12,6 @@ const navLinkClass = ({ isActive }) =>
       : 'text-neutral-700 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-200 dark:hover:bg-cinema-elevated dark:hover:text-white'
   }`;
 
-// style link trong drawer menu di động
 const mobileNavLinkClass = ({ isActive }) =>
   `flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
     isActive
@@ -21,7 +19,6 @@ const mobileNavLinkClass = ({ isActive }) =>
       : 'text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-cinema-elevated'
   }`;
 
-// style nút tab trong thanh điều hướng dưới cùng trên mobile
 const bottomTabClass = ({ isActive }) =>
   `flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 py-1 text-[11px] font-semibold transition-colors ${
     isActive
@@ -29,7 +26,6 @@ const bottomTabClass = ({ isActive }) =>
       : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white'
   }`;
 
-// bố cục chính cho trang khách hàng: Header 3 vùng, Outlet, Footer và thanh tab di động
 export function MainLayout() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
@@ -44,14 +40,12 @@ export function MainLayout() {
     navigate(query ? `/movies?q=${encodeURIComponent(query)}` : '/movies');
   };
 
-  // lưu cụm rạp đang chọn vào localStorage và phát sự kiện để các trang phim/suất chiếu tự cập nhật
   const handleCinemaChange = (nextCinemaId) => {
     setCinemaId(nextCinemaId);
     window.localStorage.setItem('cinemaId', nextCinemaId);
     window.dispatchEvent(new CustomEvent('cinema:change', { detail: { cinemaId: nextCinemaId } }));
   };
 
-  // đăng xuất, đóng menu di động và đưa người dùng về trang chủ
   const handleLogout = () => {
     logout();
     setMenuOpen(false);
@@ -62,7 +56,6 @@ export function MainLayout() {
     <div className="flex min-h-screen flex-col bg-neutral-50 text-neutral-900 dark:bg-cinema-bg dark:text-neutral-100">
       <header className="cinema-header-bar sticky top-0 z-40 border-b">
         <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
-          {/* Vùng 1: Thương hiệu */}
           <Link
             to="/"
             className="flex shrink-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-neutral-950 dark:text-white"
@@ -76,7 +69,6 @@ export function MainLayout() {
             <span>CineHub</span>
           </Link>
 
-          {/* Vùng 2: Khối điều hướng trung tâm */}
           <nav
             aria-label="Điều hướng chính"
             className="hidden items-center gap-1 rounded-2xl border border-neutral-200 bg-neutral-100/80 p-1 dark:border-cinema-borderSubtle dark:bg-cinema-card lg:flex"
@@ -102,7 +94,6 @@ export function MainLayout() {
             )}
           </nav>
 
-          {/* Vùng 3: Tiện ích (Rạp + Giao diện) & Tài khoản */}
           <div className="flex items-center gap-2">
             <div className="hidden sm:block">
               <CinemaSelector value={cinemaId} onChange={handleCinemaChange} />
@@ -178,7 +169,6 @@ export function MainLayout() {
           </div>
         </div>
 
-        {/* menu xổ xuống dành riêng cho màn hình nhỏ hơn desktop */}
         {menuOpen && (
           <nav
             aria-label="Điều hướng di động"
@@ -240,12 +230,10 @@ export function MainLayout() {
         <input id="mobile-movie-search" value={movieSearch} onChange={(event) => setMovieSearch(event.target.value)} placeholder="Tìm phim theo tên" className="min-h-[44px] w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-cinema-border dark:bg-cinema-elevated dark:text-white" />
       </form>
 
-      {/* nội dung trang con, chừa khoảng trống dưới đáy cho thanh tab di động */}
       <main className="w-full flex-1 px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-8 xl:px-10 2xl:px-12">
         <Outlet />
       </main>
 
-      {/* chân trang hiển thị thông tin bản quyền và nhóm thực hiện */}
       <footer className="border-t border-neutral-200 bg-white py-6 pb-28 text-sm text-neutral-700 dark:border-cinema-borderSubtle dark:bg-cinema-card dark:text-neutral-300 lg:pb-6">
         <div className="flex w-full flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <p className="font-semibold text-neutral-900 dark:text-neutral-100">
@@ -255,7 +243,6 @@ export function MainLayout() {
         </div>
       </footer>
 
-      {/* Thanh điều hướng nhanh di động: nút Trang chủ hình tròn trọng tâm ở giữa, các chức năng xung quanh */}
       <nav
         aria-label="Thanh điều hướng nhanh di động"
         className="cinema-header-bar fixed inset-x-0 bottom-0 z-30 flex items-end justify-around overflow-visible border-t px-2 pb-1.5 pt-1 lg:hidden"

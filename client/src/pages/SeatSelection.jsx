@@ -28,12 +28,11 @@ export function SeatSelection() {
   const toast = useToast();
   const { isAdmin, isAuthenticated } = useAuth();
   const { showtime, loading, error } = useSeatPolling(id);
-  // kết nối Socket.io lấy danh sách ghế người khác đang giữ và hàm phát sự kiện giữ/nhả ghế
   const { heldByOthers, emitSeatHold, connected, rejectedSeat, clearRejectedSeat } = useSocketSeats(id);
   const selectedSeats = useSelector(selectSelectedSeats);
   const selectedSnacks = useSelector(selectSelectedSnacks);
   const snackTotal = useSelector(selectSnackTotal);
-  const [step, setStep] = useState('seats'); // 'seats' | 'snacks'
+  const [step, setStep] = useState('seats');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [latestSoldSeats, setLatestSoldSeats] = useState(null);
   const refreshTimer = useRef(null);
@@ -56,7 +55,6 @@ export function SeatSelection() {
     return () => clearTimeout(refreshTimer.current);
   }, [id, dispatch]);
 
-  // tự quay lại bước chọn ghế nếu danh sách ghế bị rỗng khi đang ở bước chọn combo
   useEffect(() => {
     if (step === 'snacks' && selectedSeats.length === 0) {
       setStep('seats');
@@ -90,7 +88,6 @@ export function SeatSelection() {
     });
   }, [showtime?.disabledSeats, showtime?.roomId?.disabledSeats, selectedSeats, dispatch]);
 
-  // nếu ghế đang chọn trên máy mình vừa bị người khác giữ trước thì tự động bỏ chọn
   useEffect(() => {
     if (!heldByOthers.length || selectedSeats.length === 0) return;
     const heldSet = new Set(heldByOthers.map((seat) => `${seat.row}-${seat.number}`));
@@ -147,7 +144,6 @@ export function SeatSelection() {
     Boolean(showtime.isPast) ||
     (Boolean(showtime.startTime) && new Date(showtime.startTime).getTime() <= Date.now());
 
-  // khi bấm chọn hoặc bỏ chọn ghế: cập nhật Redux đồng thời phát tín hiệu Socket.io sang người dùng khác
   const handleSeatToggle = (seat) => {
     if (isPastShowtime) {
       toast.error('Suất chiếu đã qua giờ, không thể chọn ghế.');
@@ -156,7 +152,6 @@ export function SeatSelection() {
     const alreadySelected = selectedSeats.some(
       (s) => s.row === seat.row && Number(s.number) === Number(seat.number)
     );
-    // nếu đã đủ 8 ghế thì chỉ dispatch để Redux báo lỗi giới hạn, không gửi lệnh hold lên socket
     if (!alreadySelected && selectedSeats.length >= 8) {
       dispatch(toggleSeat(seat));
       toast.error('Bạn chỉ có thể chọn tối đa 8 ghế.');
@@ -264,7 +259,6 @@ export function SeatSelection() {
         </div>
       )}
 
-      {/* Thanh tiến trình 2 bước: Chọn ghế -> Chọn combo bắp nước */}
       <nav aria-label="Các bước đặt vé" className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
         <button
           type="button"

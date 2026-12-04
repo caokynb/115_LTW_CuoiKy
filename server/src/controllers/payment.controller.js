@@ -12,15 +12,12 @@ const { evaluateCoupon } = require('./coupon.controller');
 const { calculateTier } = require('./loyalty.controller');
 const { sendBookingConfirmationEmail } = require('../services/email.service');
 
-// lấy thời gian giữ chỗ mặc định (10 phút) từ model Payment
 const { PAYMENT_TTL_MS } = Payment;
 
-// thông tin ngân hàng nhận tiền mặc định lấy từ biến môi trường (hoặc fallback demo)
 const DEFAULT_BANK_ID = process.env.VIETQR_BANK_ID || 'MB';
 const DEFAULT_ACCOUNT_NO = process.env.VIETQR_ACCOUNT_NO || '0901234567';
 const DEFAULT_ACCOUNT_NAME = process.env.VIETQR_ACCOUNT_NAME || 'CINEHUB CINEMA';
 
-// tạo URL ảnh VietQR động chứa sẵn số tiền, nội dung chuyển khoản và tên chủ tài khoản
 const buildVietQrUrl = ({ bankId, accountNo, accountName, amount, transferContent }) => {
   const params = new URLSearchParams({
     amount: String(Math.max(0, Math.round(amount))),
@@ -32,14 +29,12 @@ const buildVietQrUrl = ({ bankId, accountNo, accountName, amount, transferConten
   )}-compact2.png?${params.toString()}`;
 };
 
-// sinh mã đơn hàng ngẫu nhiên ngắn gọn để khách dễ nhập nội dung chuyển khoản
 const generateOrderCode = () => {
   const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
   const ts = Date.now().toString(36).toUpperCase().slice(-5);
   return `CH${ts}${suffix}`;
 };
 
-// quét các phiên thanh toán pending đã quá 10 phút để hủy đơn, nhả ghế và hoàn lượt coupon
 const expireStalePayments = async () => {
   const now = new Date();
   const stalePayments = await Payment.find({
@@ -48,7 +43,6 @@ const expireStalePayments = async () => {
   });
 
   for (const payment of stalePayments) {
-    // dùng findOneAndUpdate theo điều kiện status='pending' để tránh xử lý trùng khi có nhiều request cùng lúc
     const marked = await Payment.findOneAndUpdate(
       { _id: payment._id, status: 'pending' },
       { $set: { status: 'expired' } },
@@ -56,7 +50,6 @@ const expireStalePayments = async () => {
     );
     if (!marked) continue;
 
-    // chuyển đơn booking từ pending sang cancelled và giải phóng toàn bộ vé active
     const booking = await Booking.findById(marked.bookingId);
     if (booking && booking.status === 'pending') {
       booking.status = 'cancelled';
@@ -67,7 +60,6 @@ const expireStalePayments = async () => {
         { $set: { status: 'cancelled' } }
       );
 
-      // hoàn lại 1 lượt sử dụng coupon nếu đơn trước đó có áp dụng mã giảm giá
       if (booking.couponCode) {
         await Coupon.findOneAndUpdate(
           { code: booking.couponCode, usedCount: { $gt: 0 } },
@@ -75,7 +67,6 @@ const expireStalePayments = async () => {
         );
       }
 
-      // hoàn lại điểm tích lũy đã giữ nếu đơn pending trước đó có dùng điểm
       if (booking.pointsUsed > 0) {
         const refundedUser = await User.findByIdAndUpdate(
           booking.userId,
@@ -97,7 +88,6 @@ const expireStalePayments = async () => {
   }
 };
 
-// tự động dọn phiên thanh toán pending quá hạn mỗi 60 giây (dùng .unref() để không treo tiến trình test)
 const startPendingPaymentCleanupCron = () => {
   const timer = setInterval(() => {
     if (mongoose.connection.readyState === 1) {
@@ -113,13 +103,10 @@ const startPendingPaymentCleanupCron = () => {
 };
 startPendingPaymentCleanupCron();
 
-// khởi tạo phiên thanh toán VietQR kèm đơn pending 10 phút: POST /api/payments/create
 const createPaymentSession = async (req, res, next) => {
   try {
-    // dọn các phiên thanh toán quá hạn trước khi kiểm tra ghế trống
     await expireStalePayments();
 
-    // kiểm tra trạng thái đăng nhập của người dùng
     if (!req.user || !req.user._id) {
       return res.status(401).json({
         success: false,
@@ -127,7 +114,6 @@ const createPaymentSession = async (req, res, next) => {
       });
     }
 
-    // chặn tài khoản admin không cho tự đặt vé
     if (req.user.role === 'admin') {
       return res.status(403).json({
         success: false,
@@ -137,7 +123,6 @@ const createPaymentSession = async (req, res, next) => {
 
     const { showtimeId, seats, couponCode, snacks, provider = 'vietqr' } = req.body || {};
 
-    // kiểm tra id suất chiếu có hợp lệ không
     if (!showtimeId || !mongoose.Types.ObjectId.isValid(showtimeId)) {
       return res.status(400).json({
         success: false,
@@ -145,7 +130,6 @@ const createPaymentSession = async (req, res, next) => {
       });
     }
 
-    // giới hạn số lượng ghế từ 1 đến 8 ghế trong một đơn
     if (!Array.isArray(seats) || seats.length < 1 || seats.length > 8) {
       return res.status(400).json({
         success: false,
@@ -153,7 +137,6 @@ const createPaymentSession = async (req, res, next) => {
       });
     }
 
-    // chuẩn hóa từng ghế gửi lên và chặn trường hợp trùng ghế ngay trong request
     const resolvedSeats = [];
     const seenSeatKeys = new Set();
 
@@ -177,7 +160,6 @@ const createPaymentSession = async (req, res, next) => {
         });
       }
 
-      // quy đổi tên hàng (A, B... hoặc 1, 2...) sang chỉ số hàng 1-based để so khớp phòng chiếu
       let rowIndex;
       if (/^[A-Z]$/.test(rowStr)) {
         rowIndex = rowStr.charCodeAt(0) - 64;
@@ -201,7 +183,6 @@ const createPaymentSession = async (req, res, next) => {
       resolvedSeats.push({ row: rowStr, number: seatNumber, rowIndex });
     }
 
-    // truy vấn suất chiếu kèm thông tin phòng để kiểm tra giới hạn ghế và giá vé
     const showtime = await Showtime.findById(showtimeId).populate('roomId');
     if (!showtime) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy suất chiếu' });
@@ -211,7 +192,6 @@ const createPaymentSession = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy thông tin phòng chiếu' });
     }
 
-    // không cho tạo phiên thanh toán cho suất chiếu đã bắt đầu hoặc trong quá khứ
     if (new Date(showtime.startTime) <= new Date()) {
       return res.status(400).json({
         success: false,
@@ -219,7 +199,6 @@ const createPaymentSession = async (req, res, next) => {
       });
     }
 
-    // kiểm tra tọa độ ghế có nằm trong phòng không và gán giá vé authoritative từ DB
     for (const seat of resolvedSeats) {
       if (
         seat.rowIndex < 1 ||
@@ -240,10 +219,8 @@ const createPaymentSession = async (req, res, next) => {
       seat.price = isVip ? showtime.vipPrice : showtime.standardPrice;
     }
 
-    // tổng tiền ghế được cộng hoàn toàn ở server
     const seatTotal = resolvedSeats.reduce((sum, s) => sum + s.price, 0);
 
-    // kiểm tra danh sách combo bắp nước và lấy giá gốc trực tiếp từ DB
     let snackTotal = 0;
     const resolvedSnacks = [];
     if (snacks !== undefined && snacks !== null) {
@@ -255,7 +232,6 @@ const createPaymentSession = async (req, res, next) => {
       }
 
       if (snacks.length > 0) {
-        // gộp số lượng nếu cùng một snackId xuất hiện nhiều lần trong payload
         const quantityBySnackId = new Map();
         for (const item of snacks) {
           if (!item || typeof item !== 'object') {
@@ -289,7 +265,6 @@ const createPaymentSession = async (req, res, next) => {
           quantityBySnackId.set(key, nextQty);
         }
 
-        // chỉ chấp nhận các combo đang ở trạng thái mở bán
         const snackIds = Array.from(quantityBySnackId.keys());
         const dbSnacks = await Snack.find({ _id: { $in: snackIds }, isAvailable: true });
         if (dbSnacks.length !== snackIds.length) {
@@ -299,7 +274,6 @@ const createPaymentSession = async (req, res, next) => {
           });
         }
 
-        // chụp lại snapshot tên và giá combo tại thời điểm đặt
         for (const dbSnack of dbSnacks) {
           const quantity = quantityBySnackId.get(String(dbSnack._id));
           snackTotal += dbSnack.price * quantity;
@@ -313,7 +287,6 @@ const createPaymentSession = async (req, res, next) => {
       }
     }
 
-    // tính giá gốc và áp dụng mã giảm giá (nếu có) ngay trên server
     const originalPrice = seatTotal + snackTotal;
     const currentUserForTier = await User.findById(req.user._id).select('rewardPoints');
     const loyaltyRate = Number.parseInt(calculateTier(currentUserForTier?.rewardPoints).discountRate, 10) / 100;
@@ -331,7 +304,6 @@ const createPaymentSession = async (req, res, next) => {
       appliedCouponCode = couponResult.coupon.code;
     }
 
-    // kiểm tra dùng điểm tích lũy giảm trừ tiền vé khi tạo phiên VietQR
     let pointsToUse = Number(req.body.pointsToUse || req.body.usePoints || 0);
     let currentUser = currentUserForTier;
     if (pointsToUse > 0) {
@@ -353,7 +325,6 @@ const createPaymentSession = async (req, res, next) => {
       totalPrice = Math.max(0, totalPrice - pointsToUse);
     }
 
-    // kiểm tra lớp 1 xem có ghế nào đang bị giữ hoặc đã bán chưa
     const seatConditions = resolvedSeats.map((s) => ({ row: s.row, number: s.number }));
     const existingTickets = await Ticket.find({
       showtimeId: showtime._id,
@@ -369,7 +340,6 @@ const createPaymentSession = async (req, res, next) => {
       });
     }
 
-    // giữ atomic 1 lượt dùng coupon trước khi ghi booking và ticket
     let reservedCoupon = null;
     if (couponToReserve) {
       reservedCoupon = await Coupon.findOneAndUpdate(
@@ -390,7 +360,6 @@ const createPaymentSession = async (req, res, next) => {
       }
     }
 
-    // tạo đơn booking pending, chèn ticket active (bắt E11000 lớp 2) và tạo bản ghi Payment
     let booking;
     let payment;
     let pointsDeducted = false;
@@ -418,10 +387,8 @@ const createPaymentSession = async (req, res, next) => {
         status: 'active',
       }));
 
-      // chèn vé theo thứ tự; nếu trùng ghế do tranh chấp đồng thời MongoDB sẽ ném lỗi E11000
       const tickets = await Ticket.insertMany(ticketDocs, { ordered: true });
 
-      // trừ tạm điểm tích lũy trên server nếu người dùng chọn dùng điểm cho phiên VietQR
       if (pointsToUse > 0) {
         if (!currentUser) currentUser = await User.findById(req.user._id);
         currentUser.rewardPoints = Math.max(0, (currentUser.rewardPoints || 0) - pointsToUse);
@@ -438,7 +405,6 @@ const createPaymentSession = async (req, res, next) => {
         });
       }
 
-      // tạo mã đơn thanh toán và URL VietQR tương ứng
       const orderCode = generateOrderCode();
       const bankInfo = {
         bankId: DEFAULT_BANK_ID,
@@ -473,7 +439,6 @@ const createPaymentSession = async (req, res, next) => {
         },
       });
     } catch (err) {
-      // rollback điểm đã trừ tạm nếu bước tạo payment gặp lỗi
       if (pointsDeducted && pointsToUse > 0) {
         try {
           await User.findByIdAndUpdate(req.user._id, { $inc: { rewardPoints: pointsToUse } });
@@ -484,7 +449,6 @@ const createPaymentSession = async (req, res, next) => {
           console.error('[Payment Controller] Lỗi hoàn điểm rollback:', ptsErr);
         }
       }
-      // rollback lượt coupon nếu bước tạo đơn/vé/payment gặp lỗi
       if (reservedCoupon && reservedCoupon._id) {
         try {
           await Coupon.findByIdAndUpdate(reservedCoupon._id, { $inc: { usedCount: -1 } });
@@ -492,7 +456,6 @@ const createPaymentSession = async (req, res, next) => {
           console.error('[Payment Controller] Lỗi hoàn lượt coupon:', couponErr);
         }
       }
-      // dọn payment nếu đã tạo dở
       if (payment && payment._id) {
         try {
           await Payment.findByIdAndDelete(payment._id);
@@ -500,7 +463,6 @@ const createPaymentSession = async (req, res, next) => {
           console.error('[Payment Controller] Lỗi xóa payment dọn dẹp:', payCleanupErr);
         }
       }
-      // dọn booking và toàn bộ ticket mồ côi nếu phát sinh lỗi khi chèn vé
       if (booking && booking._id) {
         try {
           await Ticket.deleteMany({ bookingId: booking._id });
@@ -510,7 +472,6 @@ const createPaymentSession = async (req, res, next) => {
         }
       }
 
-      // kiểm tra xem lỗi có phải do trùng khóa E11000 khi 2 request cùng đặt một ghế hay không
       const isDuplicateKey =
         err.code === 11000 ||
         (err.writeErrors && err.writeErrors.some((e) => e.code === 11000));
@@ -541,10 +502,8 @@ const createPaymentSession = async (req, res, next) => {
   }
 };
 
-// lấy trạng thái phiên thanh toán và số giây giữ chỗ còn lại: GET /api/payments/:id
 const getPaymentStatus = async (req, res, next) => {
   try {
-    // cập nhật các đơn quá hạn trước khi trả trạng thái cho client
     await expireStalePayments();
 
     const { id } = req.params;
@@ -557,7 +516,6 @@ const getPaymentStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy phiên thanh toán' });
     }
 
-    // chỉ chủ giao dịch hoặc admin mới được xem thông tin phiên thanh toán
     if (
       payment.userId.toString() !== req.user._id.toString() &&
       req.user.role !== 'admin'
@@ -568,7 +526,6 @@ const getPaymentStatus = async (req, res, next) => {
       });
     }
 
-    // nạp thông tin suất chiếu, phim, phòng và danh sách vé gắn với đơn
     const booking = await Booking.findById(payment.bookingId)
       .populate({
         path: 'showtimeId',
@@ -579,7 +536,6 @@ const getPaymentStatus = async (req, res, next) => {
       })
       .populate('tickets');
 
-    // tính số giây còn lại nếu giao dịch vẫn đang ở trạng thái pending
     const remainingSeconds =
       payment.status === 'pending'
         ? Math.max(0, Math.floor((new Date(payment.expiresAt).getTime() - Date.now()) / 1000))
@@ -599,13 +555,10 @@ const getPaymentStatus = async (req, res, next) => {
   }
 };
 
-// webhook nhận tín hiệu xác nhận thanh toán từ cổng VietQR: POST /api/payments/webhook
 const handlePaymentWebhook = async (req, res, next) => {
   try {
-    // kiểm tra và giải phóng các giao dịch đã quá 10 phút trước khi xử lý webhook
     await expireStalePayments();
 
-    // đối chiếu header bí mật; ở production bắt buộc fail-closed nếu chưa cấu hình secret thật
     const configuredSecret = process.env.PAYMENT_WEBHOOK_SECRET;
     if (
       process.env.NODE_ENV === 'production' &&
@@ -627,7 +580,6 @@ const handlePaymentWebhook = async (req, res, next) => {
     }
 
     const { orderCode, paymentId, status = 'paid', transactionRef } = req.body || {};
-    // tìm giao dịch theo paymentId hoặc theo mã chuyển khoản orderCode
     let payment = null;
     if (paymentId && mongoose.Types.ObjectId.isValid(paymentId)) {
       payment = await Payment.findById(paymentId);
@@ -642,7 +594,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // xử lý idempotent: nếu giao dịch đã paid từ trước thì trả 200 luôn, không ghi lặp
     if (payment.status === 'paid') {
       const booking = await Booking.findById(payment.bookingId);
       return res.status(200).json({
@@ -652,7 +603,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // từ chối xác nhận nếu phiên thanh toán đã quá 10 phút giữ chỗ
     if (payment.status === 'expired' || new Date(payment.expiresAt) <= new Date()) {
       await expireStalePayments();
       return res.status(409).json({
@@ -661,7 +611,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // từ chối nếu phiên đã bị hủy hoặc thất bại trước đó
     if (payment.status === 'cancelled' || payment.status === 'failed') {
       return res.status(409).json({
         success: false,
@@ -669,7 +618,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // trường hợp webhook báo giao dịch thất bại/hủy thì đóng đơn và nhả ghế
     if (status === 'failed' || status === 'cancelled') {
       payment.status = status;
       await payment.save();
@@ -706,7 +654,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // chặn webhook xác nhận đơn đặt vé đã bị hủy trước đó
     const existingBooking = await Booking.findById(payment.bookingId);
     if (!existingBooking || existingBooking.status === 'cancelled') {
       return res.status(409).json({
@@ -715,7 +662,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       });
     }
 
-    // cập nhật thanh toán thành paid và chuyển đơn đặt vé sang confirmed
     payment.status = 'paid';
     payment.paidAt = new Date();
     payment.transactionRef = transactionRef || `TX-${payment.orderCode}`;
@@ -728,7 +674,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       { returnDocument: 'after' }
     );
 
-    // tích 5% điểm thưởng sau khi thanh toán thành công
     let paidUser = null;
     if (pointsEarned > 0) {
       paidUser = await User.findByIdAndUpdate(
@@ -748,7 +693,6 @@ const handlePaymentWebhook = async (req, res, next) => {
       }
     }
 
-    // gửi email xác nhận vé điện tử kèm mã QR bất đồng bộ
     try {
       if (!paidUser) paidUser = await User.findById(booking.userId);
       const populatedBooking = await Booking.findById(booking._id)
@@ -782,7 +726,6 @@ const handlePaymentWebhook = async (req, res, next) => {
   }
 };
 
-// hủy phiên thanh toán đang chờ và giải phóng ghế ngay lập tức: POST /api/payments/:id/cancel
 const cancelPayment = async (req, res, next) => {
   try {
     await expireStalePayments();
@@ -797,7 +740,6 @@ const cancelPayment = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy phiên thanh toán' });
     }
 
-    // kiểm tra quyền sở hữu giao dịch
     if (
       payment.userId.toString() !== req.user._id.toString() &&
       req.user.role !== 'admin'
@@ -808,7 +750,6 @@ const cancelPayment = async (req, res, next) => {
       });
     }
 
-    // không cho hủy qua endpoint checkout nếu đơn đã thanh toán thành công
     if (payment.status === 'paid') {
       return res.status(400).json({
         success: false,
@@ -821,7 +762,6 @@ const cancelPayment = async (req, res, next) => {
       await payment.save();
     }
 
-    // hủy đơn booking pending, chuyển vé sang cancelled để mở lại ghế và hoàn lượt coupon
     const booking = await Booking.findById(payment.bookingId);
     if (booking && booking.status === 'pending') {
       booking.status = 'cancelled';

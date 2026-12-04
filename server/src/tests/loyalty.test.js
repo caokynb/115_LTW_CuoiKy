@@ -118,7 +118,7 @@ describe('Loyalty & Reward Points API (T18: Loyalty Points & Membership Tier)', 
       body: JSON.stringify({
         showtimeId: testShowtime._id.toString(),
         seats: [{ row: 'B', number: 1 }],
-        pointsToUse: 50000, // Số dư hiện tại là 20.000
+        pointsToUse: 50000,
       }),
     });
     assert.equal(res.status, 400);
@@ -139,16 +139,12 @@ describe('Loyalty & Reward Points API (T18: Loyalty Points & Membership Tier)', 
     });
     assert.equal(res.status, 201);
     const body = await res.json();
-    // Giá gốc 100.000 - 5% hạng Bạc - 10.000 dùng điểm = 85.000
     assert.equal(body.data.booking.totalPrice, 85000);
     assert.equal(body.data.booking.pointsUsed, 10000);
 
-    // Kiểm tra lịch sử điểm và số dư trong DB
     const userInDb = await User.findById(memberUser._id);
-    // Số dư cũ 20.000 - 10.000 (dùng điểm) + 5% của 85.000 (4.250) = 14.250
     assert.equal(userInDb.rewardPoints, 14250);
 
-    // Kiểm tra RewardPoint log
     const logs = await RewardPoint.find({ userId: memberUser._id }).sort({ createdAt: -1 });
     assert.ok(logs.some((l) => l.type === 'redeem' && l.points === -10000));
     assert.ok(logs.some((l) => l.type === 'earn' && l.points === 4250));
@@ -168,11 +164,9 @@ describe('Loyalty & Reward Points API (T18: Loyalty Points & Membership Tier)', 
     });
     assert.equal(res.status, 201);
     const body = await res.json();
-    // Giá sau ưu đãi hạng Bạc 95.000 -> Tích 5% = 4.750
     assert.equal(body.data.booking.pointsEarned, 4750);
 
     const userInDb = await User.findById(memberUser._id);
-    // 14.250 + 4.750 = 19.000
     assert.equal(userInDb.rewardPoints, 19000);
 
     const latestEarn = await RewardPoint.findOne({

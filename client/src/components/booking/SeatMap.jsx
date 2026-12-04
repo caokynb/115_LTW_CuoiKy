@@ -16,7 +16,6 @@ export function SeatMap({
 }) {
   const effectiveVipPrice = vipPrice || standardPrice;
 
-  // Generate row labels (e.g. ['A', 'B', 'C', ...])
   const rowLabels = useMemo(() => {
     if (Array.isArray(rows)) {
       return rows;
@@ -25,12 +24,10 @@ export function SeatMap({
     return Array.from({ length: count }, (_, idx) => String.fromCharCode(65 + idx));
   }, [rows]);
 
-  // Compute layout with seat items
   const computedRows = useMemo(() => {
     return rowLabels.map((rowLabel, rowIndex) => {
       const rowIndex1Based = rowIndex + 1;
 
-      // Determine if row is VIP
       const isVipRow =
         Array.isArray(vipRows) &&
         vipRows.some((vip) => {
@@ -50,7 +47,6 @@ export function SeatMap({
       const seats = Array.from({ length: seatsPerRow }, (_, seatIdx) => {
         const seatNumber = seatIdx + 1;
 
-        // Check if sold
         const isSold =
           Array.isArray(soldSeats) &&
           soldSeats.some((sold) => {
@@ -62,7 +58,6 @@ export function SeatMap({
             return rowMatches && Number(sold.number) === seatNumber;
           });
 
-        // kiểm tra ghế có nằm trong danh sách đang được người khác giữ qua Socket.io không
         const isHeld =
           Array.isArray(heldSeats) &&
           heldSeats.some((held) => {
@@ -74,7 +69,6 @@ export function SeatMap({
             return rowMatches && Number(held.number) === seatNumber;
           });
 
-        // Check if selected
         const isSelected =
           Array.isArray(selectedSeats) &&
           selectedSeats.some((selected) => {
@@ -125,7 +119,6 @@ export function SeatMap({
       className={`w-full max-w-full min-w-0 overflow-x-hidden flex flex-col items-center select-none ${className}`}
       data-testid="seat-map"
     >
-      {/* Screen Indicator */}
       <div
         className="w-full max-w-xl mb-6 sm:mb-8 flex flex-col items-center px-2"
         data-testid="screen-indicator"
@@ -136,7 +129,6 @@ export function SeatMap({
         </p>
       </div>
 
-      {/* Responsive Horizontal Scroll Container for Mobile Viewports */}
       <div
         className="w-full max-w-full min-w-0 overflow-x-auto touch-pan-x pb-6 pt-2"
         data-testid="seat-map-scroll-container"
@@ -153,7 +145,6 @@ export function SeatMap({
         </div>
       </div>
 
-      {/* Seat Legend */}
       <SeatLegend
         standardPrice={standardPrice}
         vipPrice={effectiveVipPrice}

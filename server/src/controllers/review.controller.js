@@ -86,7 +86,6 @@ const createMovieReview = async (req, res, next) => {
     try {
       review = await Review.create({ movieId: id, userId: req.user._id, rating, comment, verifiedPurchase: true });
     } catch (error) {
-      // Unique index vẫn cần xử lý trường hợp hai request được gửi cùng lúc.
       if (error.code === 11000) {
         return next(new AppError('Bạn đã đánh giá phim này rồi.', 409));
       }

@@ -1,6 +1,5 @@
 import React from 'react';
 
-// component chọn ngày chiếu phim
 export function DateFilter({
   selectedDate = '',
   onSelectDate,

@@ -11,9 +11,6 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api
 
 const AuthContext = createContext(null);
 
-/**
- * Provider quản lý trạng thái đăng nhập (user, token) và đồng bộ qua localStorage.
- */
 export function AuthProvider({ children }) {
   const [token, setToken] = useLocalStorage(TOKEN_STORAGE_KEY, null);
   const [user, setUser] = useLocalStorage(USER_STORAGE_KEY, null);
@@ -50,7 +47,6 @@ export function AuthProvider({ children }) {
     [setUser]
   );
 
-  // Xác thực lại token khi F5 trang
   useEffect(() => {
     if (!token) {
       setLoading(false);
@@ -101,7 +97,6 @@ export function AuthProvider({ children }) {
     };
   }, [token, logout, setUser]);
 
-  // Lắng nghe sự kiện 401 từ axios interceptor để đăng xuất đồng bộ
   useEffect(() => {
     const handleUnauthorized = () => {
       logout();
@@ -130,9 +125,6 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/**
- * Hook truy cập AuthContext.
- */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

@@ -2,7 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
 
-// Lưu trữ danh sách email đã gửi trong bộ nhớ để phục vụ kiểm thử (unit tests / verification)
 const sentEmails = [];
 
 let cachedTransporter = null;
@@ -36,7 +35,6 @@ const getTransporter = () => {
     return cachedTransporter;
   }
 
-  // 1. Nếu có cấu hình SMTP thật trong .env -> gửi email thực tế qua SMTP
   if (isSmtpConfigured()) {
     const port = Number(process.env.SMTP_PORT) || 587;
     const secure =
@@ -57,7 +55,6 @@ const getTransporter = () => {
       socketTimeout: 15000,
     });
   } else {
-    // 2. Fallback JSON Transport khi chưa cấu hình SMTP (dev/test nội bộ)
     cachedTransporter = nodemailer.createTransport({
       jsonTransport: true,
     });
@@ -85,9 +82,6 @@ const escapeHtml = (value) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-/**
- * Định dạng thời gian theo chuẩn Việt Nam
- */
 const formatDateTime = (date) => {
   if (!date) return '—';
   const d = new Date(date);
@@ -102,9 +96,6 @@ const formatDateTime = (date) => {
   });
 };
 
-/**
- * Định dạng danh sách ghế
- */
 const formatSeats = (tickets) => {
   if (!Array.isArray(tickets) || tickets.length === 0) return '—';
   return tickets
@@ -113,12 +104,6 @@ const formatSeats = (tickets) => {
     .join(', ');
 };
 
-/**
- * Gửi email xác nhận vé điện tử kèm mã QR
- * @param {Object} booking Đơn đặt vé đã populate showtimeId và tickets
- * @param {Object} user Người dùng đặt vé
- * @returns {Promise<Object>} Kết quả gửi email
- */
 const sendBookingConfirmationEmail = async (booking, user) => {
   if (!booking || !user || !user.email) {
     return { success: false, message: 'Thiếu thông tin đơn đặt vé hoặc email người nhận' };
@@ -143,7 +128,6 @@ const sendBookingConfirmationEmail = async (booking, user) => {
     const totalPriceStr = `${Number(booking.totalPrice || 0).toLocaleString('vi-VN')} đ`;
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(bookingId)}`;
 
-    // Thay thế các biến trong template HTML (đã escape HTML chống XSS/HTML injection)
     htmlContent = htmlContent
       .replace(/{{bookingId}}/g, escapeHtml(bookingId))
       .replace(/{{customerName}}/g, escapeHtml(customerName))
@@ -192,12 +176,6 @@ const sendBookingConfirmationEmail = async (booking, user) => {
   }
 };
 
-/**
- * Gửi email hướng dẫn đặt lại mật khẩu (Quên mật khẩu)
- * @param {Object} user Tài khoản người dùng
- * @param {string} resetUrl Liên kết đặt lại mật khẩu
- * @returns {Promise<Object>} Kết quả gửi email
- */
 const sendPasswordResetEmail = async (user, resetUrl) => {
   if (!user || !user.email || !resetUrl) {
     return { success: false, error: 'Thiếu thông tin người nhận hoặc liên kết đặt lại mật khẩu.' };
@@ -271,12 +249,6 @@ const sendPasswordResetEmail = async (user, resetUrl) => {
   }
 };
 
-/**
- * Gửi email thông báo bảo mật khi người dùng đổi mật khẩu thành công
- * @param {Object} user Tài khoản người dùng
- * @param {Object} options Thông tin bổ sung (changedAt, source)
- * @returns {Promise<Object>} Kết quả gửi email
- */
 const sendPasswordChangedEmail = async (user, options = {}) => {
   if (!user || !user.email) {
     return { success: false, error: 'Thiếu email người nhận để gửi thông báo đổi mật khẩu.' };

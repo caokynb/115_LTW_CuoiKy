@@ -10,7 +10,7 @@ jest.mock('../api');
 describe('MyBookings Page Component', () => {
   const futureShowtimeEligible = {
     _id: 'st_eligible',
-    startTime: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(), // 5 giờ nữa (> 2h)
+    startTime: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
     movieId: {
       _id: 'm1',
       title: 'Dune: Hành Tinh Cát',
@@ -24,7 +24,7 @@ describe('MyBookings Page Component', () => {
 
   const futureShowtimeIneligible = {
     _id: 'st_ineligible',
-    startTime: new Date(Date.now() + 1 * 60 * 60 * 1000).toISOString(), // 1 giờ nữa (< 2h)
+    startTime: new Date(Date.now() + 1 * 60 * 60 * 1000).toISOString(),
     movieId: {
       _id: 'm2',
       title: 'Oppenheimer',
@@ -113,16 +113,13 @@ describe('MyBookings Page Component', () => {
       expect(screen.getByText('Oppenheimer')).toBeInTheDocument();
     });
 
-    // Vé đủ điều kiện (còn 5h) có nút Hủy vé
     const cancelBtn = screen.getByRole('button', {
       name: /Hủy vé xem phim Dune: Hành Tinh Cát/i,
     });
     expect(cancelBtn).toBeInTheDocument();
 
-    // Vé không đủ điều kiện (còn 1h) hiển thị thông báo không thể hủy
     expect(screen.getByText(/Không thể hủy \(< 2h\)/i)).toBeInTheDocument();
 
-    // Vé đã hủy hiển thị nhãn "Đã hủy"
     const cancelledBadges = screen.getAllByText('Đã hủy');
     expect(cancelledBadges.length).toBeGreaterThan(0);
   });
@@ -136,18 +133,14 @@ describe('MyBookings Page Component', () => {
       expect(screen.getByText('Dune: Hành Tinh Cát')).toBeInTheDocument();
     });
 
-    // Ban đầu ở tab "Tất cả": hiển thị cả 3 phim
     expect(screen.getByText('Dune: Hành Tinh Cát')).toBeInTheDocument();
     expect(screen.getByText('Oppenheimer')).toBeInTheDocument();
 
-    // Chuyển sang tab "Đã hủy"
     const tabCancelled = screen.getByRole('button', { name: /^Đã hủy/i });
     fireEvent.click(tabCancelled);
 
-    // Chỉ còn hiển thị vé đã hủy
     expect(screen.queryByText('Oppenheimer')).not.toBeInTheDocument();
 
-    // Chuyển sang tab "Đã xác nhận"
     const tabConfirmed = screen.getByRole('button', { name: /^Đã xác nhận/i });
     fireEvent.click(tabConfirmed);
 
@@ -175,13 +168,11 @@ describe('MyBookings Page Component', () => {
     });
     fireEvent.click(cancelBtn);
 
-    // Modal xuất hiện
     expect(screen.getByText(/Xác nhận hủy đặt vé/i)).toBeInTheDocument();
     expect(
       screen.getByText(/Toàn bộ ghế của đơn đặt vé này sẽ được giải phóng ngay lập tức/i)
     ).toBeInTheDocument();
 
-    // Nhấn nút Xác nhận hủy vé trong modal
     const confirmBtn = screen.getByRole('button', { name: /Xác nhận hủy vé/i });
     fireEvent.click(confirmBtn);
 
@@ -189,7 +180,6 @@ describe('MyBookings Page Component', () => {
       expect(api.patch).toHaveBeenCalledWith('/bookings/b_eligible_123456/cancel');
     });
 
-    // Thông báo toast thành công xuất hiện
     await waitFor(() => {
       expect(
         screen.getByText(/Hủy vé thành công, ghế đã được giải phóng/i)

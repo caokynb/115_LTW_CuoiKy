@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // bỏ qua nếu môi trường không cho phép đổi DNS
 }
 
 const dotenv = require('dotenv');
@@ -109,7 +108,6 @@ describe('Snack & F&B Combo API (A16)', () => {
   it('Admin CRUD combo bắp nước và chặn member trả về 403', async () => {
     const snackName = `Combo Test ${Date.now()}`;
 
-    // member không được tạo combo
     const memberRes = await fetch(`${baseUrl}/api/snacks`, {
       method: 'POST',
       headers: {
@@ -120,7 +118,6 @@ describe('Snack & F&B Combo API (A16)', () => {
     });
     assert.equal(memberRes.status, 403);
 
-    // admin tạo combo thành công -> 201
     const createRes = await fetch(`${baseUrl}/api/snacks`, {
       method: 'POST',
       headers: {
@@ -139,7 +136,6 @@ describe('Snack & F&B Combo API (A16)', () => {
     const snackId = createdBody.data._id;
     createdSnackIds.push(snackId);
 
-    // cập nhật giá bán -> 200
     const updateRes = await fetch(`${baseUrl}/api/snacks/${snackId}`, {
       method: 'PUT',
       headers: {
@@ -152,7 +148,6 @@ describe('Snack & F&B Combo API (A16)', () => {
     assert.equal(updateRes.status, 200);
     assert.equal(updateBody.data.price, 99000);
 
-    // danh sách public chứa combo đang bán
     const listRes = await fetch(`${baseUrl}/api/snacks`);
     const listBody = await listRes.json();
     assert.equal(listRes.status, 200);
@@ -174,7 +169,6 @@ describe('Snack & F&B Combo API (A16)', () => {
     });
     createdSnackIds.push(activeSnack._id, inactiveSnack._id);
 
-    // đặt kèm combo ngừng bán -> 400
     const badRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -189,7 +183,6 @@ describe('Snack & F&B Combo API (A16)', () => {
     });
     assert.equal(badRes.status, 400);
 
-    // đặt 1 ghế thường (80.000đ) + 2 bắp (2 * 60.000đ = 120.000đ) -> tổng 200.000đ
     const okRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -199,7 +192,7 @@ describe('Snack & F&B Combo API (A16)', () => {
       body: JSON.stringify({
         showtimeId: testShowtime._id,
         seats: [{ row: 'A', number: 2 }],
-        snacks: [{ snackId: activeSnack._id, quantity: 2, price: 1 }], // cố tình gửi giá giả
+        snacks: [{ snackId: activeSnack._id, quantity: 2, price: 1 }],
       }),
     });
     const okBody = await okRes.json();

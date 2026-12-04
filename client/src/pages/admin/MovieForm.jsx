@@ -22,14 +22,12 @@ const INITIAL_VALUES = {
   trailerInput: '',
 };
 
-// chuyển danh sách thể loại ngăn cách bằng dấu phẩy thành mảng sạch
 const parseGenres = (input) =>
   (input || '')
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
 
-// kiểm tra dữ liệu form tạo/sửa phim trước khi gửi lên server
 function validateMovieForm(values) {
   const errors = {};
 
@@ -78,7 +76,6 @@ function validateMovieForm(values) {
   return errors;
 }
 
-// form tạo mới hoặc chỉnh sửa phim dành cho admin
 export function MovieForm() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -97,19 +94,16 @@ export function MovieForm() {
   const [tmdbCandidates, setTmdbCandidates] = useState([]);
   const [tmdbBackdropCandidates, setTmdbBackdropCandidates] = useState([]);
 
-  // tách YouTube ID trực tiếp từ ô nhập trailer để xem trước
   const extractedYoutubeId = useMemo(
     () => extractYoutubeId(values.trailerInput),
     [values.trailerInput]
   );
 
-  // danh sách thể loại hiện tại đang có trong ô nhập
   const selectedGenres = useMemo(
     () => parseGenres(values.genresInput),
     [values.genresInput]
   );
 
-  // nếu đang ở chế độ sửa phim thì tải dữ liệu cũ từ server đổ vào form
   useEffect(() => {
     if (!isEdit) return undefined;
 
@@ -163,7 +157,6 @@ export function MovieForm() {
     return () => controller.abort();
   }, [id, isEdit]);
 
-  // cập nhật từng trường controlled input và xóa lỗi cũ của trường đó
   const handleChange = (field) => (event) => {
     const nextValue = event.target.value;
     setValues((prev) => ({ ...prev, [field]: nextValue }));
@@ -182,7 +175,6 @@ export function MovieForm() {
     }
   };
 
-  // bấm chọn nhanh thể loại từ danh sách gợi ý
   const handleToggleGenre = (genre) => {
     const exists = selectedGenres.includes(genre);
     const nextList = exists
@@ -199,7 +191,6 @@ export function MovieForm() {
     }
   };
 
-  // bấm lấy bộ poster tiếng Việt từ TMDB theo tên phim đang nhập
   const handleFetchTmdbPosters = async () => {
     const query = values.title.trim();
     if (!query) {
@@ -255,7 +246,6 @@ export function MovieForm() {
     }
   };
 
-  // bật/tắt poster phụ trong danh sách luân phiên
   const handleToggleExtraPoster = (url) => {
     if (url === values.posterUrl.trim()) return;
     setValues((prev) => {
@@ -267,7 +257,6 @@ export function MovieForm() {
     });
   };
 
-  // gửi dữ liệu tạo/cập nhật phim lên API
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitError('');
@@ -335,7 +324,6 @@ export function MovieForm() {
 
   return (
     <section className="space-y-5">
-      {/* tiêu đề trang và nút quay lại */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-brand-600 dark:text-brand-300">Quản lý phim</p>
@@ -349,7 +337,6 @@ export function MovieForm() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
-        {/* cột bên trái: các trường nhập liệu */}
         <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card lg:col-span-2">
           {submitError && (
             <div
@@ -392,7 +379,6 @@ export function MovieForm() {
               error={errors.genresInput}
               required
             />
-            {/* gợi ý bấm chọn nhanh các thể loại phổ biến */}
             <div className="flex flex-wrap gap-1.5">
               {DEFAULT_GENRES.map((genre) => {
                 const active = selectedGenres.includes(genre);
@@ -636,7 +622,6 @@ export function MovieForm() {
           </div>
         </div>
 
-        {/* cột bên phải: xem trước poster và trailer */}
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Xem trước Poster</h3>

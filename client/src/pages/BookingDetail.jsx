@@ -122,7 +122,6 @@ export function BookingDetail() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      {/* Banner trạng thái đơn đặt vé */}
       <div className={`mb-6 rounded-2xl bg-gradient-to-r ${currentStatus.bannerClass} p-6 text-white shadow-lg`}>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20">
@@ -139,9 +138,7 @@ export function BookingDetail() {
         </div>
       </div>
 
-      {/* Vé điện tử mô phỏng hình vé xem phim */}
       <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-b from-white via-neutral-50 to-neutral-100/90 shadow-2xl dark:border-neutral-700/80 dark:from-[#262626] dark:via-[#1e1e1e] dark:to-[#191919]">
-        {/* Dải đầu vé đặc trưng */}
         <div className="flex items-center justify-between bg-brand-600 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white sm:px-8">
           <span>CineHub E-Ticket</span>
           <span className="font-mono">#{String(booking._id || '').slice(-6).toUpperCase()}</span>
@@ -149,7 +146,6 @@ export function BookingDetail() {
 
         <div className="p-6 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row">
-            {/* Poster phim */}
             <div className="mx-auto w-32 shrink-0 sm:mx-0 sm:w-36">
               <img
                 src={movie.posterUrl || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&auto=format&fit=crop&q=60'}
@@ -161,7 +157,6 @@ export function BookingDetail() {
               />
             </div>
 
-            {/* Chi tiết phim & suất chiếu */}
             <div className="flex flex-1 flex-col justify-between">
               <div>
                 <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-950/60 dark:text-brand-300">
@@ -199,14 +194,12 @@ export function BookingDetail() {
           </div>
         </div>
 
-        {/* Đường rãnh xé cuống vé đục lỗ hai bên */}
         <div className="relative flex items-center bg-neutral-100/75 dark:bg-[#2a2a2a]/85">
           <div className="-ml-4 h-8 w-8 shrink-0 rounded-full border border-neutral-200 bg-neutral-50 dark:border-neutral-700/80 dark:bg-cinema-bg" />
           <div className="mx-2 flex-1 border-b-2 border-dashed border-neutral-300 dark:border-neutral-600" />
           <div className="-mr-4 h-8 w-8 shrink-0 rounded-full border border-neutral-200 bg-neutral-50 dark:border-neutral-700/80 dark:bg-cinema-bg" />
         </div>
 
-        {/* Phần cuống vé: thanh toán & mã QR */}
         <div className="bg-neutral-100/75 p-6 pt-4 dark:bg-[#2a2a2a]/85 sm:p-8 sm:pt-5">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div>
@@ -232,13 +225,11 @@ export function BookingDetail() {
           )}
         </div>
 
-        {/* Chân vé */}
         <div className="border-t border-neutral-200 bg-neutral-100 px-6 py-4 text-center text-xs text-neutral-600 dark:border-neutral-700/80 dark:bg-[#222222] dark:text-neutral-300">
           Vui lòng xuất trình mã vé này tại quầy vé hoặc cửa soát vé trước giờ chiếu 15 phút.
         </div>
       </div>
 
-      {/* Nút hành động */}
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <Link to="/my-bookings">
           <Button variant="outline" className="w-full sm:w-auto">

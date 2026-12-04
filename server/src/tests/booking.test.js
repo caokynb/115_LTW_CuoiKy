@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // Bỏ qua nếu môi trường không cho phép setServers
 }
 
 const dotenv = require('dotenv');
@@ -35,20 +34,16 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
   let pastShowtime;
 
   before(async () => {
-    // 1. Kết nối MongoDB
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(process.env.MONGODB_URI);
     }
 
-    // Đảm bảo partial unique index trên Ticket đã được tạo
     await Ticket.init();
 
-    // 2. Khởi chạy HTTP server trên cổng ngẫu nhiên (ephemeral port)
     server = app.listen(0);
     const port = server.address().port;
     baseUrl = `http://localhost:${port}`;
 
-    // 3. Tạo dữ liệu mẫu cô lập cho kiểm thử
     const uniqueSuffix = Date.now();
 
     testUser = await User.create({
@@ -73,7 +68,7 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       name: `Phòng Test M4 ${uniqueSuffix}`,
       rows: 8,
       seatsPerRow: 10,
-      vipRows: [5, 6], // Hàng 5 (E) và hàng 6 (F) là hàng ghế VIP
+      vipRows: [5, 6],
     });
 
     testMovie = await Movie.create({
@@ -86,7 +81,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       trailerYoutubeId: 'dQw4w9WgXcQ',
     });
 
-    // Suất chiếu trong tương lai (ngày mai)
     const futureStart = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const futureEnd = new Date(futureStart.getTime() + 120 * 60 * 1000);
     futureShowtime = await Showtime.create({
@@ -98,7 +92,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       vipPrice: 90000,
     });
 
-    // Suất chiếu trong quá khứ (hôm qua)
     const pastStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const pastEnd = new Date(pastStart.getTime() + 120 * 60 * 1000);
     pastShowtime = await Showtime.create({
@@ -112,7 +105,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
   });
 
   after(async () => {
-    // Dọn dẹp dữ liệu kiểm thử
     if (futureShowtime && pastShowtime) {
       await Ticket.deleteMany({
         showtimeId: { $in: [futureShowtime._id, pastShowtime._id] },
@@ -129,7 +121,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     if (testUser) await User.findByIdAndDelete(testUser._id);
     if (testAdmin) await User.findByIdAndDelete(testAdmin._id);
 
-    // Đóng HTTP server và kết nối MongoDB
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -137,9 +128,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
   });
 
   it('Test 1: Successful booking creation (HTTP 201) and authoritative server price calculation (client price ignored)', async () => {
-    // 2 ghế standard (A1, A2: hàng 1) + 1 ghế VIP (E1: hàng 5)
-    // Giá chuẩn do server tính: (2 * 70000) + (1 * 90000) = 230000 VND
-    // Gửi kèm giá giả mạo từ client: totalPrice = 9999, price = 1 -> Server bắt buộc phải bỏ qua
     const payload = {
       showtimeId: futureShowtime._id.toString(),
       seats: [
@@ -167,11 +155,9 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     assert.ok(data.data && data.data.booking);
     assert.ok(data.data.tickets && data.data.tickets.length === 3);
 
-    // Xác thực giá do Server tính authoritative
     assert.strictEqual(data.data.booking.totalPrice, 218500, 'Server applies the silver member discount to the authoritative price');
     assert.strictEqual(data.data.booking.status, 'confirmed');
 
-    // Xác thực chi tiết từng vé
     const ticketA1 = data.data.tickets.find((t) => t.row === 'A' && t.number === 1);
     const ticketA2 = data.data.tickets.find((t) => t.row === 'A' && t.number === 2);
     const ticketE1 = data.data.tickets.find((t) => t.row === 'E' && t.number === 1);
@@ -204,7 +190,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
   });
 
   it('Test 3: Rejection of booking with duplicate seat collision (HTTP 409 with conflictingSeats)', async () => {
-    // Bước 1: Đặt ghế B5 thành công
     const initialBookingRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -218,7 +203,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     });
     assert.strictEqual(initialBookingRes.status, 201);
 
-    // Bước 2: Đặt lại ghế B5 (kèm ghế B6 mới) -> Bắt buộc bị từ chối với HTTP 409
     const collisionRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -245,8 +229,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       'conflictingSeats must identify seat B5 as conflicting'
     );
 
-    // Bước 3: Kiểm thử tranh chấp đồng thời (concurrent race condition)
-    // Gửi 2 request đồng thời cùng đặt ghế C7
     const [resA, resB] = await Promise.all([
       fetch(`${baseUrl}/api/bookings`, {
         method: 'POST',
@@ -283,7 +265,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       failedData.conflictingSeats.some((s) => s.row === 'C' && s.number === 7)
     );
 
-    // Bước 4: Kiểm thử tranh chấp đồng thời đa ghế (multi-seat concurrent collision)
     const [resMultiA, resMultiB] = await Promise.all([
       fetch(`${baseUrl}/api/bookings`, {
         method: 'POST',
@@ -337,7 +318,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
       seats: [{ row: 'D', number: 1 }],
     };
 
-    // Gửi request không có Authorization header
     const res = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -353,7 +333,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
   });
 
   it('Test 5: Rejection of invalid inputs (empty seats, >8 seats, invalid showtimeId, duplicate seats) (HTTP 400)', async () => {
-    // 5a. Mảng ghế rỗng
     const resEmpty = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -367,7 +346,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     });
     assert.strictEqual(resEmpty.status, 400, 'Empty seats must return 400');
 
-    // 5b. Vượt quá giới hạn 8 ghế (9 ghế)
     const resTooMany = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -391,7 +369,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     });
     assert.strictEqual(resTooMany.status, 400, '>8 seats must return 400');
 
-    // 5c. ID suất chiếu không hợp lệ
     const resInvalidId = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -405,7 +382,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     });
     assert.strictEqual(resInvalidId.status, 400, 'Invalid showtimeId must return 400');
 
-    // 5d. Ghế bị trùng trong request payload
     const resDuplicateInPayload = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -422,7 +398,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     });
     assert.strictEqual(resDuplicateInPayload.status, 400, 'Duplicate seats in body must return 400');
 
-    // 5e. Ghế ngoài phạm vi phòng chiếu
     const resOutOfBounds = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -449,7 +424,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
         triggerCollision = false;
         failedBookingId = result._id;
 
-        // Giả lập va chạm ghi đồng thời: tạo trước ghế F1 ngay sau khi Tier 1 check vừa hoàn thành
         const otherBooking = await originalBookingCreate.apply(Booking, [
           {
             userId: testUser._id,
@@ -474,7 +448,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
     };
 
     try {
-      // Đặt 2 ghế: F1 (chưa ai đặt) và F2 (sẽ va chạm E11000 khi insertMany ghi vé F2)
       const res = await fetch(`${baseUrl}/api/bookings`, {
         method: 'POST',
         headers: {
@@ -500,12 +473,10 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
         'conflictingSeats must identify F2 as conflicting'
       );
 
-      // Xác minh failedBookingId đã được ghi nhận và đơn đặt vé đã bị xóa
       assert.ok(failedBookingId, 'failedBookingId must have been captured');
       const failedBookingInDb = await Booking.findById(failedBookingId);
       assert.strictEqual(failedBookingInDb, null, 'Failed booking must be deleted from DB');
 
-      // Xác minh Ticket.countDocuments({ bookingId: failedBookingId }) là 0
       const failedBookingTicketsCount = await Ticket.countDocuments({
         bookingId: failedBookingId,
       });
@@ -515,7 +486,6 @@ describe('Booking API Endpoints (POST /api/bookings)', () => {
         'Ticket.countDocuments({ bookingId: failedBookingId }) must be 0'
       );
 
-      // Xác minh ghế đứng trước (F1) không bị lưu dạng orphan active ticket trong DB
       const orphanSeatF1 = await Ticket.findOne({
         showtimeId: futureShowtime._id,
         row: 'F',

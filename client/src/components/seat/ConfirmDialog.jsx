@@ -62,7 +62,6 @@ export function ConfirmDialog({
     };
   }, [isOpen]);
 
-  // bỏ mã giảm giá nếu danh sách ghế đổi làm thay đổi tổng tiền gốc
   useEffect(() => {
     setAppliedCoupon(null);
   }, [totalAmount]);
@@ -102,7 +101,6 @@ export function ConfirmDialog({
     setSubmitting(true);
     setError('');
     try {
-      // api đã có baseURL '/api' nên chỉ gọi '/bookings'
       const res = await api.post('/bookings', {
         showtimeId,
         seats: seats.map(({ row, number }) => ({ row, number })),
@@ -139,14 +137,12 @@ export function ConfirmDialog({
     }
   };
 
-  // tạo phiên thanh toán VietQR giữ chỗ 10 phút và chuyển sang trang Checkout
   const handleVietQrCheckout = async () => {
     if (seats.length === 0 || submitting) return;
 
     setSubmitting(true);
     setError('');
     try {
-      // gửi suất chiếu, ghế, mã giảm giá và combo để server tạo đơn pending + mã VietQR
       const res = await api.post('/payments/create', {
         showtimeId,
         seats: seats.map(({ row, number }) => ({ row, number })),
@@ -158,7 +154,6 @@ export function ConfirmDialog({
       });
       const payment = res.data?.data?.payment;
       toast.success('Đã tạo mã thanh toán VietQR. Vui lòng hoàn tất trong 10 phút.');
-      // xóa ghế đang chọn trong Redux vì ghế đã được chuyển sang giữ chỗ pending ở server
       dispatch(clearSeats());
       onClose();
       if (payment?._id) {
@@ -167,7 +162,6 @@ export function ConfirmDialog({
         navigate('/my-bookings');
       }
     } catch (err) {
-      // nếu có người khác nhanh tay đặt mất ghế thì bỏ ghế trùng và tải lại sơ đồ
       if (err.response?.status === 409) {
         const lost = err.response.data?.conflictingSeats || [];
         lost.forEach((l) => {

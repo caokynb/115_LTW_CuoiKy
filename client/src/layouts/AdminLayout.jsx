@@ -4,7 +4,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { Button, getButtonClasses } from '../components/ui';
 
-// hàm tạo class cho từng mục điều hướng sidebar admin theo trạng thái active
 const adminNavLinkClass = ({ isActive }) =>
   `flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 ${
     isActive
@@ -12,7 +11,6 @@ const adminNavLinkClass = ({ isActive }) =>
       : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-200 dark:hover:bg-cinema-elevated dark:hover:text-white'
   }`;
 
-// danh sách các route quản trị hiển thị trong menu bên trái
 const ADMIN_LINKS = [
   {
     to: '/admin',
@@ -67,14 +65,12 @@ const ADMIN_LINKS = [
   },
 ];
 
-// khung bố cục chính cho khu vực quản trị gồm sidebar responsive, thanh header và Outlet
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // đăng xuất tài khoản quản trị và điều hướng về trang đăng nhập
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -82,7 +78,6 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-neutral-100 text-neutral-900 dark:bg-cinema-bg dark:text-neutral-100">
-      {/* lớp nền mờ đóng drawer sidebar khi bấm ra ngoài trên mobile */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/70 backdrop-blur-xs lg:hidden"
@@ -91,7 +86,6 @@ export function AdminLayout() {
         />
       )}
 
-      {/* thanh điều hướng bên trái (dạng drawer trượt trên mobile, cố định trên desktop) */}
       <aside
         aria-label="Menu quản trị"
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform duration-200 dark:border-cinema-borderSubtle dark:bg-cinema-card lg:static lg:translate-x-0 ${
@@ -153,7 +147,6 @@ export function AdminLayout() {
         </div>
       </aside>
 
-      {/* vùng nội dung chính gồm thanh topbar sticky và các trang con quản trị */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="cinema-header-bar sticky top-0 z-20 flex h-16 items-center justify-between border-b px-4 sm:px-6">
           <div className="flex items-center gap-3">

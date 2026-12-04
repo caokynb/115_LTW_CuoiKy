@@ -72,13 +72,11 @@ describe('HeroCarousel Component (A09)', () => {
     const dot2 = screen.getByRole('button', { name: 'Chuyển tới slide 2' });
     expect(dot1).toHaveAttribute('aria-current', 'true');
 
-    // sau 5 giây phải chuyển sang slide 2
     act(() => {
       jest.advanceTimersByTime(5000);
     });
     expect(dot2).toHaveAttribute('aria-current', 'true');
 
-    // khi unmount phải gọi clearInterval để không còn timer chạy ngầm
     unmount();
     expect(clearIntervalSpy).toHaveBeenCalled();
     clearIntervalSpy.mockRestore();
@@ -95,14 +93,12 @@ describe('HeroCarousel Component (A09)', () => {
     const dot1 = screen.getByRole('button', { name: 'Chuyển tới slide 1' });
     const dot2 = screen.getByRole('button', { name: 'Chuyển tới slide 2' });
 
-    // rê chuột vào -> tạm dừng
     fireEvent.mouseEnter(section);
     act(() => {
       jest.advanceTimersByTime(6000);
     });
     expect(dot1).toHaveAttribute('aria-current', 'true');
 
-    // rời chuột ra -> tiếp tục chạy timer 5s
     fireEvent.mouseLeave(section);
     act(() => {
       jest.advanceTimersByTime(5000);

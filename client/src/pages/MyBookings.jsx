@@ -19,9 +19,6 @@ const formatDateTime = (dateStr) => {
       });
 };
 
-/**
- * Kiểm tra xem suất chiếu có còn ít nhất 2 tiếng trước giờ chiếu hay không
- */
 const canCancelBooking = (startTimeStr) => {
   if (!startTimeStr) return false;
   const startTime = new Date(startTimeStr).getTime();
@@ -37,7 +34,7 @@ export function MyBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('all'); // 'all' | 'confirmed' | 'checked-in' | 'pending' | 'cancelled'
+  const [filter, setFilter] = useState('all');
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [bookingForQr, setBookingForQr] = useState(null);
   const [cancelling, setCancelling] = useState(false);
@@ -82,7 +79,6 @@ export function MyBookings() {
     };
   }, []);
 
-  // tính sẵn số lượng từng nhóm 4 trạng thái để gắn huy hiệu trên các tab lọc
   const counts = useMemo(() => {
     const confirmed = bookings.filter((b) => b.status === 'confirmed').length;
     const checkedIn = bookings.filter((b) => b.status === 'checked-in').length;
@@ -97,13 +93,11 @@ export function MyBookings() {
     };
   }, [bookings]);
 
-  // lọc danh sách đơn vé hiển thị theo tab trạng thái đang chọn
   const filteredBookings = useMemo(() => {
     if (filter === 'all') return bookings;
     return bookings.filter((b) => b.status === filter);
   }, [bookings, filter]);
 
-  // gửi yêu cầu hủy đơn vé khi người dùng xác nhận trên hộp thoại
   const handleConfirmCancel = async () => {
     if (!bookingToCancel) return;
     setCancelling(true);
@@ -114,7 +108,6 @@ export function MyBookings() {
         res.data?.message || 'Hủy vé thành công, ghế đã được giải phóng!'
       );
 
-      // Cập nhật trạng thái booking trong danh sách hiện tại
       setBookings((prev) =>
         prev.map((b) =>
           b._id === bookingToCancel._id ? { ...b, status: 'cancelled' } : b
@@ -166,7 +159,6 @@ export function MyBookings() {
         </div>
       )}
 
-      {/* Tabs lọc 4 trạng thái vé */}
       {bookings.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-3 dark:border-cinema-borderSubtle">
           {[
@@ -219,7 +211,6 @@ export function MyBookings() {
           </p>
         </div>
       ) : (
-        // danh sách vé thiết kế dạng cuống vé ngang rạp chiếu
         <div className="flex flex-col gap-4">
           {filteredBookings.map((booking) => {
             const showtime = booking.showtimeId || {};
@@ -243,7 +234,6 @@ export function MyBookings() {
                 key={booking._id}
                 className="relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-r from-white via-neutral-50 to-neutral-100/80 shadow-lg transition-shadow hover:shadow-xl dark:border-neutral-700/80 dark:from-[#262626] dark:via-[#202020] dark:to-[#1b1b1b] sm:flex-row sm:items-stretch"
               >
-                {/* dải màu mép trái phân biệt trạng thái vé */}
                 <div
                   className={`h-1.5 w-full shrink-0 sm:h-auto sm:w-2 ${
                     isConfirmed
@@ -257,7 +247,6 @@ export function MyBookings() {
                   aria-hidden="true"
                 />
 
-                {/* phần thân vé bên trái gồm poster và thông tin suất chiếu */}
                 <div className="flex flex-1 items-start gap-4 p-5">
                   <img
                     src={
@@ -319,14 +308,12 @@ export function MyBookings() {
                   </div>
                 </div>
 
-                {/* rãnh xé ngang trên mobile */}
                 <div className="relative flex items-center bg-neutral-100/75 dark:bg-[#2b2b2b]/85 sm:hidden" aria-hidden="true">
                   <div className="-ml-3 h-6 w-6 shrink-0 rounded-full border border-neutral-200 bg-neutral-50 dark:border-neutral-700/80 dark:bg-cinema-bg" />
                   <div className="mx-2 flex-1 border-b-2 border-dashed border-neutral-300 dark:border-neutral-600" />
                   <div className="-mr-3 h-6 w-6 shrink-0 rounded-full border border-neutral-200 bg-neutral-50 dark:border-neutral-700/80 dark:bg-cinema-bg" />
                 </div>
 
-                {/* cuống vé bên phải */}
                 <div className="relative flex shrink-0 items-center justify-between gap-3 bg-neutral-100/75 p-5 dark:bg-[#2b2b2b]/85 sm:min-w-[235px] sm:flex-col sm:items-end sm:justify-center sm:border-l-2 sm:border-dashed sm:border-neutral-300 dark:sm:border-neutral-600">
                   <div
                     className="pointer-events-none absolute -left-3 -top-3 hidden h-6 w-6 rounded-full border border-neutral-200 bg-neutral-50 dark:border-neutral-700/80 dark:bg-cinema-bg sm:block"
@@ -346,7 +333,6 @@ export function MyBookings() {
                     </strong>
                   </div>
 
-                  {/* cụm nút thao tác: xem chi tiết, mở mã QR và hủy vé nếu còn hạn */}
                   <div className="flex flex-wrap items-center justify-end gap-2 sm:mt-2">
                     <Link to={`/bookings/${booking._id}`}>
                       <Button variant="secondary" size="sm">
@@ -392,7 +378,6 @@ export function MyBookings() {
         </div>
       )}
 
-      {/* Modal xác nhận hủy vé */}
       <Modal
         isOpen={Boolean(bookingToCancel)}
         onClose={() => {
@@ -481,7 +466,6 @@ export function MyBookings() {
           </div>
         )}
       </Modal>
-      {/* Modal hiển thị mã QR vé điện tử */}
       <Modal
         isOpen={Boolean(bookingForQr)}
         onClose={() => setBookingForQr(null)}

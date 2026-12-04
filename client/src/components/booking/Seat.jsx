@@ -9,7 +9,6 @@ export function Seat({
   onClick,
 }) {
   const isSold = status === 'sold';
-  // ghế đang được người khác giữ chỗ qua Socket.io cũng bị khóa không cho bấm chọn
   const isHeld = status === 'held';
   const isDisabled = isSold || isHeld;
   const isSelected = status === 'selected';
@@ -29,17 +28,14 @@ export function Seat({
     }
   };
 
-  // vùng chạm tối thiểu 44x44px trên mobile, 40x40px trên sm+
   const baseClasses =
     'relative shrink-0 inline-flex items-center justify-center rounded-lg text-xs sm:text-sm font-semibold select-none transition-[transform,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-cinema-card w-11 h-11 sm:w-10 sm:h-10';
 
-  // định kiểu theo trạng thái và loại ghế
   let statusClasses = '';
   if (isSold) {
     statusClasses =
       'bg-neutral-300 text-neutral-500 border border-neutral-300 cursor-not-allowed opacity-60 dark:bg-cinema-elevated dark:text-neutral-500 dark:border-cinema-border pointer-events-none';
   } else if (isHeld) {
-    // tô màu vàng cho ghế đang có người khác giữ chỗ theo chuẩn khóa ghế thời gian thực
     statusClasses =
       'bg-yellow-300 text-yellow-950 border border-yellow-500 cursor-not-allowed opacity-85 dark:bg-yellow-500/30 dark:text-yellow-200 dark:border-yellow-500 pointer-events-none';
   } else if (isSelected) {

@@ -39,14 +39,12 @@ describe('MovieCard Poster Rotation', () => {
     expect(imgs[0]).toHaveClass('opacity-100');
     expect(imgs[1]).toHaveClass('opacity-0');
 
-    // qua chu kỳ xoay đầu tiên (~4.5s + stagger tối đa 1.05s)
     act(() => {
       jest.advanceTimersByTime(6000);
     });
     expect(imgs[0]).toHaveClass('opacity-0');
     expect(imgs[1]).toHaveClass('opacity-100');
 
-    // rê chuột vào thẻ -> tạm dừng luân phiên
     fireEvent.mouseEnter(screen.getByText('Interstellar').closest('.group'));
     act(() => {
       jest.advanceTimersByTime(5000);

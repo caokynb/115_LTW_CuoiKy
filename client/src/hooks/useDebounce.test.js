@@ -25,16 +25,13 @@ describe('useDebounce Hook', () => {
 
     expect(result.current).toBe('first');
 
-    // Cập nhật giá trị mới
     rerender({ value: 'second', delay: 400 });
 
-    // Chưa đủ 400ms thì vẫn giữ giá trị cũ
     act(() => {
       jest.advanceTimersByTime(200);
     });
     expect(result.current).toBe('first');
 
-    // Tiến thêm 200ms (tổng 400ms) thì cập nhật giá trị mới
     act(() => {
       jest.advanceTimersByTime(200);
     });

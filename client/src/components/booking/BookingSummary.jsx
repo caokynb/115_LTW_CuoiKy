@@ -35,7 +35,6 @@ export function BookingSummary({
 }) {
   const effectiveVipPrice = vipPrice || standardPrice;
 
-  // Compute counts if not passed directly
   const effectiveRegularCount =
     typeof regularCount === 'number'
       ? regularCount
@@ -58,7 +57,6 @@ export function BookingSummary({
       ? totalAmount
       : regularSubtotal + vipSubtotal + effectiveSnackTotal;
 
-  // Sort seats by row and seat number
   const sortedSeats = useMemo(() => {
     return [...selectedSeats].sort((a, b) => {
       if (String(a.row) !== String(b.row)) {
@@ -79,7 +77,6 @@ export function BookingSummary({
         <span>Thông tin đặt vé</span>
       </h2>
 
-      {/* Movie Information */}
       <div className="flex gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         {movie?.posterUrl ? (
           <img
@@ -134,7 +131,6 @@ export function BookingSummary({
         </div>
       </div>
 
-      {/* Selected Seats Chips */}
       <div className="py-4 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -175,7 +171,6 @@ export function BookingSummary({
         )}
       </div>
 
-      {/* Ticket Counts & Price Subtotals Breakdown */}
       <div className="py-4 space-y-2 text-sm border-b border-slate-100 dark:border-slate-800">
         <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
           <span>
@@ -216,7 +211,6 @@ export function BookingSummary({
         )}
       </div>
 
-      {/* Overall Total Amount & Checkout Button */}
       <div className="pt-4 flex flex-col gap-4">
         <div className="flex justify-between items-baseline">
           <span className="text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">

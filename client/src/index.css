@@ -137,7 +137,6 @@ html.dark {
     animation: cinema-fade-in var(--duration-normal) var(--ease-ui) both;
   }
 
-  /* Animated Seamless Cinema Curtain (zero center border seam) */
   .cinema-curtain-backdrop {
     transition: opacity var(--duration-curtain) var(--ease-curtain);
     will-change: opacity;

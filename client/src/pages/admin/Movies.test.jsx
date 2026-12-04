@@ -68,11 +68,9 @@ describe('AdminMovies Page (A06)', () => {
 
     renderAdminMovies();
 
-    // chờ tải dữ liệu trang 1
     expect(await screen.findByText('Dune: Hành Tinh Cát')).toBeInTheDocument();
     expect(screen.getByText('Kung Fu Panda 4')).toBeInTheDocument();
 
-    // bấm sang trang 2
     const page2Btn = screen.getByRole('button', { name: '2' });
     fireEvent.click(page2Btn);
 
@@ -136,7 +134,6 @@ describe('AdminMovies Page (A06)', () => {
     const deleteButtons = screen.getAllByRole('button', { name: 'Xóa' });
     fireEvent.click(deleteButtons[0]);
 
-    // kiểm tra modal xác nhận đã mở
     expect(screen.getByText('Xác nhận xóa phim')).toBeInTheDocument();
     const confirmDeleteBtn = screen.getByRole('button', { name: 'Xóa phim' });
     fireEvent.click(confirmDeleteBtn);

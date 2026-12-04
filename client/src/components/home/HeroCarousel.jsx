@@ -6,13 +6,11 @@ import { Skeleton, getButtonClasses } from '../ui';
 const DEFAULT_POSTER =
   'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&auto=format&fit=crop&q=80';
 
-// component banner trình chiếu phim nổi bật trên trang chủ, hỗ trợ tự chạy và kéo vuốt
 export function HeroCarousel({
   movies = [],
   autoPlayInterval = 5000,
   loading = false,
 }) {
-  // lưu tọa độ X khi bắt đầu kéo và các trạng thái điều khiển slide hiện tại
   const dragStartXRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -23,14 +21,12 @@ export function HeroCarousel({
 
   const totalSlides = movies.length;
 
-  // đưa carousel về slide đầu tiên mỗi khi danh sách phim thay đổi
   useEffect(() => {
     setActiveIndex(0);
     setDragOffset(0);
     setIsDragging(false);
   }, [totalSlides]);
 
-  // tự động chuyển slide khi không di chuột hoặc kéo
   useEffect(() => {
     if (totalSlides <= 1 || isPaused || isFocusWithin || isDragging) return undefined;
 
@@ -41,7 +37,6 @@ export function HeroCarousel({
     return () => clearInterval(timer);
   }, [totalSlides, isPaused, isFocusWithin, isDragging, autoPlayInterval]);
 
-  // chuyển vòng tròn tới một slide chỉ định
   const goToSlide = (index) => {
     if (totalSlides === 0) return;
     const nextIndex = (index + totalSlides) % totalSlides;
@@ -49,7 +44,6 @@ export function HeroCarousel({
     setDragOffset(0);
   };
 
-  // bắt đầu kéo ngang trên vùng banner (bỏ qua nút và liên kết)
   const handlePointerDown = (event) => {
     if (totalSlides <= 1) return;
     if (event.target.closest('a, button')) return;
@@ -63,11 +57,9 @@ export function HeroCarousel({
     const delta = event.clientX - dragStartXRef.current;
     const atStart = activeIndex === 0 && delta > 0;
     const atEnd = activeIndex === totalSlides - 1 && delta < 0;
-    // hãm lực kéo nhẹ ở hai đầu danh sách để tạo cảm giác đàn hồi
     setDragOffset(atStart || atEnd ? delta * 0.35 : delta);
   };
 
-  // kết thúc thao tác kéo: chuyển slide nếu vượt ngưỡng 50px, rồi đặt lại độ lệch
   const finishDrag = () => {
     if (!isDragging) return;
     if (Math.abs(dragOffset) > 50) {
@@ -82,7 +74,6 @@ export function HeroCarousel({
     setDragOffset(0);
   };
 
-  // hiển thị khung xương chờ khi đang tải danh sách phim
   if (loading) {
     return (
       <Skeleton
@@ -94,7 +85,6 @@ export function HeroCarousel({
     );
   }
 
-  // banner mặc định khi hệ thống chưa có phim nào để trình chiếu
   if (totalSlides === 0) {
     return (
       <section className="relative overflow-hidden rounded-2xl border border-cinema-borderSubtle bg-gradient-to-br from-cinema-bg via-cinema-card to-brand-950 px-6 py-12 text-white shadow-cinema-card sm:px-10 sm:py-16">
@@ -184,7 +174,6 @@ export function HeroCarousel({
                 tabIndex={isActive ? undefined : -1}
                 className="relative w-full shrink-0 overflow-hidden"
               >
-                {/* chỉ dùng ảnh nền ngang backdrop sắc nét (nếu lỗi hoặc chưa có thì chuyển nền gradient tối) */}
                 {showBackdrop ? (
                   <img
                     src={backdrop}
@@ -199,7 +188,6 @@ export function HeroCarousel({
                     aria-hidden="true"
                   />
                 )}
-                {/* lớp làm mờ nhẹ và tối nền kết hợp gradient hai chiều giữ tương phản chữ bên trái */}
                 <div
                   className="absolute inset-0 bg-black/30 backdrop-blur-[5px]"
                   aria-hidden="true"
@@ -279,7 +267,6 @@ export function HeroCarousel({
                     </div>
                   </div>
 
-                  {/* cột phải hiển thị poster đứng nổi bật trên màn hình vừa và lớn */}
                   <div className="hidden justify-end md:flex">
                     <img
                       src={poster}
@@ -298,7 +285,6 @@ export function HeroCarousel({
         </div>
       </div>
 
-      {/* mũi tên chuyển sắc mượt ở hai mép & cụm chấm tròn tách nền */}
       {totalSlides > 1 && (
         <>
           <button
@@ -323,7 +309,6 @@ export function HeroCarousel({
             </svg>
           </button>
 
-          {/* thanh chỉ báo tiến trình phim dạng rạp chiếu không nền đen */}
           <style>
             {`@keyframes heroSlideProgress { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }`}
           </style>

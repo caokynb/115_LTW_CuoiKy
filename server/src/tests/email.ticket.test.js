@@ -49,7 +49,6 @@ describe('Ticket Confirmation Email Service (feat/email-ticket)', () => {
 
     assert.equal(result.success, true);
     assert.equal(result.email, mockUser.email);
-    // Tiêu chí: nhận email xác nhận nhanh trong 30 giây (thực tế < 1 giây)
     assert.ok(duration < 30000, 'Thời gian gửi email phải dưới 30 giây');
 
     const sent = getSentEmails();
@@ -60,7 +59,6 @@ describe('Ticket Confirmation Email Service (feat/email-ticket)', () => {
     assert.ok(email.subject.includes(mockBooking._id));
     assert.ok(email.subject.includes('Avatar'));
 
-    // Kiểm tra nội dung email chứa đầy đủ thông tin vé và mã QR
     assert.ok(email.html.includes(mockBooking._id), 'Email phải chứa mã đơn vé');
     assert.ok(email.html.includes('Avatar: Dòng Chảy Của Nước'), 'Email phải chứa tên phim');
     assert.ok(email.html.includes('Phòng Chiếu 01 (IMAX)'), 'Email phải chứa phòng chiếu');

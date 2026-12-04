@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // Ignore
 }
 
 const dotenv = require('dotenv');
@@ -50,7 +49,6 @@ describe('Security Hardening & Rate Limiter Tests (Task K12)', () => {
   });
 
   it('Test 2: Body parser rejects payloads exceeding 100KB with HTTP 413', async () => {
-    // Generate a payload > 100KB (e.g. 120KB)
     const largeData = 'x'.repeat(120 * 1024);
     const res = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
@@ -65,14 +63,12 @@ describe('Security Hardening & Rate Limiter Tests (Task K12)', () => {
   });
 
   it('Test 3: CORS allows whitelisted origin and rejects unauthorized origin', async () => {
-    // 3a. Whitelisted origin: http://localhost:3000
     const allowedRes = await fetch(`${baseUrl}/api/health`, {
       headers: { Origin: 'http://localhost:3000' },
     });
     assert.equal(allowedRes.status, 200);
     assert.equal(allowedRes.headers.get('access-control-allow-origin'), 'http://localhost:3000');
 
-    // 3b. Unauthorized origin: http://malicious-domain.com
     const blockedRes = await fetch(`${baseUrl}/api/health`, {
       headers: { Origin: 'http://malicious-domain.com' },
     });
@@ -85,7 +81,6 @@ describe('Security Hardening & Rate Limiter Tests (Task K12)', () => {
     let lastStatus = 0;
     let rateLimited = false;
 
-    // Send consecutive failed login requests
     for (let i = 1; i <= 12; i++) {
       const res = await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',

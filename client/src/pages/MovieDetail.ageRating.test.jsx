@@ -79,14 +79,12 @@ describe('MovieDetail Age Rating Warning (A17)', () => {
     const chooseBtn = await screen.findByRole('button', { name: 'Chọn ghế' });
     fireEvent.click(chooseBtn);
 
-    // modal cảnh báo hiện ra và chưa chuyển trang ngay
     expect(screen.getByText(/Cảnh báo giới hạn độ tuổi \(T18\)/i)).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
 
     const confirmBtn = screen.getByRole('button', { name: /Xác nhận & Chọn ghế/i });
     expect(confirmBtn).toBeDisabled();
 
-    // tích xác nhận đủ tuổi -> cho phép bấm và điều hướng sang /showtimes/st1/seats
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);
     expect(confirmBtn).not.toBeDisabled();

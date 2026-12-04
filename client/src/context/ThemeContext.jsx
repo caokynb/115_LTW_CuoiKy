@@ -5,9 +5,6 @@ const ThemeContext = createContext(null);
 
 const THEME_STORAGE_KEY = 'cinema_theme';
 
-/**
- * Provider quản lý giao diện sáng / tối và lưu vào localStorage.
- */
 export function ThemeProvider({ children }) {
   const [theme, setThemeStorage] = useLocalStorage(THEME_STORAGE_KEY, () => {
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -52,9 +49,6 @@ export function ThemeProvider({ children }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-/**
- * Hook truy cập ThemeContext.
- */
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (!context) {

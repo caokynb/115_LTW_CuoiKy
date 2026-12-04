@@ -73,19 +73,15 @@ describe('BookingSummary Component Suite', () => {
       />
     );
 
-    // Selected seats are sorted (A1, B2, E5)
     expect(screen.getByTestId('selected-chip-A-1')).toHaveTextContent('A1 (Thường)');
     expect(screen.getByTestId('selected-chip-B-2')).toHaveTextContent('B2 (Thường)');
     expect(screen.getByTestId('selected-chip-E-5')).toHaveTextContent('E5 (VIP)');
 
-    // Ticket count indicators
     expect(screen.getByText(/Ghế đã chọn \(3\/8\)/i)).toBeInTheDocument();
 
-    // Subtotals
     expect(screen.getByTestId('regular-subtotal')).toHaveTextContent(/160\.000/);
     expect(screen.getByTestId('vip-subtotal')).toHaveTextContent(/120\.000/);
 
-    // Total
     expect(screen.getByTestId('total-amount')).toHaveTextContent(/280\.000/);
   });
 

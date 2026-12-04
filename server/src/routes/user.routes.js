@@ -54,10 +54,6 @@ const updateMeValidation = [
 
 router.use(verifyToken);
 
-/**
- * GET /api/users/me
- * Lấy thông tin hồ sơ người dùng đang đăng nhập
- */
 router.get('/me', async (req, res, next) => {
   try {
     return res.status(200).json({
@@ -71,10 +67,6 @@ router.get('/me', async (req, res, next) => {
   }
 });
 
-/**
- * PUT /api/users/me
- * Cập nhật tên hiển thị, số điện thoại và/hoặc đổi mật khẩu
- */
 router.put('/me', updateMeValidation, async (req, res, next) => {
   try {
     const { fullName, phone, currentPassword, newPassword } = req.body;

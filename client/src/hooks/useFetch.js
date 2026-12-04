@@ -2,9 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import api, { getErrorMessage } from '../api/axios';
 
-/**
- * Custom hook gọi API GET với trạng thái data/loading/error và tự hủy request khi unmount.
- */
 export function useFetch(url, options = {}) {
   const {
     params = null,

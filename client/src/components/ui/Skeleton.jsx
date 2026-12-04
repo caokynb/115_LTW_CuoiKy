@@ -1,6 +1,5 @@
 import React from 'react';
 
-// khối khung xương cơ bản tạo hiệu ứng shimmer khi dữ liệu đang tải
 export function Skeleton({ className = '', rounded = 'rounded-lg', ...rest }) {
   return (
     <div
@@ -11,7 +10,6 @@ export function Skeleton({ className = '', rounded = 'rounded-lg', ...rest }) {
   );
 }
 
-// skeleton mô phỏng thẻ phim trong lưới phim trang chủ và trang danh sách phim
 export function MovieCardSkeleton() {
   return (
     <div
@@ -35,7 +33,6 @@ export function MovieCardSkeleton() {
   );
 }
 
-// skeleton mô phỏng màn hình chiếu và lưới ghế trong lúc tải dữ liệu phòng
 export function SeatMapSkeleton({ rows = 6, cols = 10 }) {
   return (
     <div
@@ -72,7 +69,6 @@ export function SeatMapSkeleton({ rows = 6, cols = 10 }) {
   );
 }
 
-// skeleton mô phỏng bảng dữ liệu dùng chung cho các trang quản trị
 export function TableSkeleton({ rows = 5, columns = 5 }) {
   return (
     <div

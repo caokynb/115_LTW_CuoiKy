@@ -9,12 +9,6 @@ const crypto = require('crypto');
 
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
-/**
- * Xử lý làm sạch đối tượng User trước khi trả về Client
- * Đảm bảo 100% không để lộ trường passwordHash
- * @param {Object} userDoc
- * @returns {Object}
- */
 const sanitizeUser = (userDoc) => {
   const userObj = userDoc.toObject ? userDoc.toObject() : { ...userDoc };
   delete userObj.passwordHash;
@@ -22,16 +16,12 @@ const sanitizeUser = (userDoc) => {
   return userObj;
 };
 
-/**
- * Đăng ký tài khoản mới (POST /api/auth/register)
- */
 const register = async (req, res, next) => {
   try {
     const { fullName, email, password, phone } = req.body;
 
     const normalizedEmail = email ? email.toLowerCase().trim() : '';
 
-    // Kiểm tra trùng lặp email (DoD: Đăng ký trùng email trả 400)
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return next(
@@ -39,10 +29,8 @@ const register = async (req, res, next) => {
       );
     }
 
-    // Mã hóa mật khẩu bằng bcrypt
     const passwordHash = await User.hashPassword(password);
 
-    // Tạo người dùng mới với vai trò mặc định là 'member'
     const newUser = await User.create({
       fullName: fullName.trim(),
       email: normalizedEmail,
@@ -51,7 +39,6 @@ const register = async (req, res, next) => {
       role: 'member',
     });
 
-    // Tạo JWT token với payload chỉ chứa id và role
     const token = signToken(newUser);
 
     res.status(201).json({
@@ -67,9 +54,6 @@ const register = async (req, res, next) => {
   }
 };
 
-/**
- * Đăng nhập tài khoản (POST /api/auth/login)
- */
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -82,12 +66,10 @@ const login = async (req, res, next) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    // Tìm kiếm user và lấy kèm trường passwordHash
     const user = await User.findOne({ email: normalizedEmail }).select(
       '+passwordHash'
     );
 
-    // Kiểm tra sự tồn tại của người dùng
     if (!user) {
       return next(
         new AppError('Email hoặc mật khẩu không chính xác!', 401)
@@ -96,7 +78,6 @@ const login = async (req, res, next) => {
 
     if (!user.isActive) return next(new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.', 403));
 
-    // So sánh mật khẩu bằng bcrypt (DoD: sai mật khẩu trả 401)
     const isPasswordCorrect = await user.comparePassword(password);
     if (!isPasswordCorrect) {
       return next(
@@ -104,7 +85,6 @@ const login = async (req, res, next) => {
       );
     }
 
-    // Tạo JWT token với payload chỉ chứa id và role
     const token = signToken(user);
 
     res.status(200).json({
@@ -184,12 +164,8 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-/**
- * Lấy thông tin tài khoản hiện tại từ JWT token (GET /api/auth/me)
- */
 const getMe = async (req, res, next) => {
   try {
-    // req.user đã được gán bởi middleware verifyToken
     res.status(200).json({
       success: true,
       data: {

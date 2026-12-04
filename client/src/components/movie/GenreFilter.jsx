@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Select } from '../ui';
 
-// danh sách các thể loại phim phổ biến
 export const DEFAULT_GENRES = [
   'Hành động',
   'Phiêu lưu',
@@ -16,7 +15,6 @@ export const DEFAULT_GENRES = [
   'Tâm lý',
 ];
 
-// component dropdown chọn thể loại phim đồng bộ theme và bo góc
 export function GenreFilter({
   selectedGenre = '',
   onSelectGenre,

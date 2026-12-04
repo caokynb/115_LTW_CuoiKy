@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // Bỏ qua nếu môi trường không cho phép setServers
 }
 
 const dotenv = require('dotenv');
@@ -31,8 +30,8 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   let user2;
   let testRoom;
   let testMovie;
-  let showtimeIn3Hours; // > 2 tiếng (3 tiếng)
-  let showtimeIn1Hour;  // < 2 tiếng (1 tiếng)
+  let showtimeIn3Hours;
+  let showtimeIn1Hour;
 
   before(async () => {
     if (mongoose.connection.readyState === 0) {
@@ -80,7 +79,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
       trailerYoutubeId: 'dQw4w9WgXcQ',
     });
 
-    // Suất chiếu 3 tiếng nữa (> 2 tiếng -> cho phép hủy)
     const start3Hours = new Date(Date.now() + 3 * 60 * 60 * 1000);
     showtimeIn3Hours = await Showtime.create({
       movieId: testMovie._id,
@@ -91,7 +89,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
       vipPrice: 85000,
     });
 
-    // Suất chiếu 1 tiếng nữa (< 2 tiếng -> KHÔNG cho phép hủy)
     const start1Hour = new Date(Date.now() + 1 * 60 * 60 * 1000);
     showtimeIn1Hour = await Showtime.create({
       movieId: testMovie._id,
@@ -122,7 +119,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   });
 
   it('Test 1: GET /api/bookings/my returns user bookings (HTTP 200)', async () => {
-    // Tạo 1 đơn đặt vé cho user1
     const createRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -136,7 +132,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     });
     assert.strictEqual(createRes.status, 201);
 
-    // Gọi GET /api/bookings/my
     const res = await fetch(`${baseUrl}/api/bookings/my`, {
       method: 'GET',
       headers: {
@@ -153,7 +148,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   });
 
   it('Test 2: Cancel booking 3 hours before showtime succeeds (HTTP 200) and releases seats', async () => {
-    // Đặt ghế B1, B2 cho suất chiếu 3 tiếng nữa
     const createRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -172,7 +166,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     const createData = await createRes.json();
     const bookingId = createData.data.booking._id;
 
-    // Hủy vé: PATCH /api/bookings/:id/cancel
     const cancelRes = await fetch(`${baseUrl}/api/bookings/${bookingId}/cancel`, {
       method: 'PATCH',
       headers: {
@@ -186,12 +179,10 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     assert.strictEqual(cancelData.message, 'Hủy vé thành công, ghế đã được giải phóng');
     assert.strictEqual(cancelData.data.status, 'cancelled');
 
-    // Kiểm tra tickets trong DB đều chuyển sang cancelled
     const tickets = await Ticket.find({ bookingId });
     assert.strictEqual(tickets.length, 2);
     assert.ok(tickets.every((t) => t.status === 'cancelled'));
 
-    // Xác nhận ghế đã được nhả: User2 có thể đặt lại ghế B1, B2 thành công (HTTP 201)
     const rebookRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -213,7 +204,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   });
 
   it('Test 3: Cancel booking within 2 hours of showtime is rejected (HTTP 400 Bad Request)', async () => {
-    // Đặt ghế C1 cho suất chiếu chỉ còn 1 tiếng nữa
     const createRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -229,7 +219,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     const createData = await createRes.json();
     const bookingId = createData.data.booking._id;
 
-    // Cố gắng hủy vé sát giờ (< 2 tiếng)
     const cancelRes = await fetch(`${baseUrl}/api/bookings/${bookingId}/cancel`, {
       method: 'PATCH',
       headers: {
@@ -242,7 +231,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     assert.strictEqual(cancelData.success, false);
     assert.strictEqual(cancelData.message, 'Chỉ được phép hủy vé trước giờ chiếu ít nhất 2 tiếng');
 
-    // Xác nhận vé vẫn ở trạng thái confirmed / active
     const booking = await Booking.findById(bookingId);
     assert.strictEqual(booking.status, 'confirmed');
     const ticket = await Ticket.findOne({ bookingId });
@@ -250,7 +238,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   });
 
   it('Test 4: Cancelling another user\'s booking is forbidden (HTTP 403 Forbidden)', async () => {
-    // User1 đặt vé D1 cho suất chiếu 3 tiếng nữa
     const createRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -266,7 +253,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     const createData = await createRes.json();
     const bookingId = createData.data.booking._id;
 
-    // User2 cố gắng hủy vé của User1
     const cancelRes = await fetch(`${baseUrl}/api/bookings/${bookingId}/cancel`, {
       method: 'PATCH',
       headers: {
@@ -292,7 +278,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
   });
 
   it('Test 6: Cancelling an already cancelled booking returns HTTP 400', async () => {
-    // User1 đặt ghế E1
     const createRes = await fetch(`${baseUrl}/api/bookings`, {
       method: 'POST',
       headers: {
@@ -308,7 +293,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     const createData = await createRes.json();
     const bookingId = createData.data.booking._id;
 
-    // Hủy lần 1: thành công
     const cancel1 = await fetch(`${baseUrl}/api/bookings/${bookingId}/cancel`, {
       method: 'PATCH',
       headers: {
@@ -317,7 +301,6 @@ describe('Booking Cancellation & History API (K11: PATCH /api/bookings/:id/cance
     });
     assert.strictEqual(cancel1.status, 200);
 
-    // Hủy lần 2: bị từ chối với HTTP 400
     const cancel2 = await fetch(`${baseUrl}/api/bookings/${bookingId}/cancel`, {
       method: 'PATCH',
       headers: {

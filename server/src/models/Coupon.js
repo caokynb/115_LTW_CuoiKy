@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 
-// schema lưu thông tin mã giảm giá
 const couponSchema = new mongoose.Schema(
   {
     code: {

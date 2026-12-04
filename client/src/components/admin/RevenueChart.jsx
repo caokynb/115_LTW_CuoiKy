@@ -2,7 +2,6 @@ import React, { useId, useState } from 'react';
 
 const formatCurrency = (value) => `${new Intl.NumberFormat('vi-VN').format(value || 0)} ₫`;
 
-// rút gọn nhãn trục y cho biểu đồ gọn gàng, dễ đọc
 const formatCompactCurrency = (value) => {
   const num = Number(value) || 0;
   if (num === 0) return '0';
@@ -21,7 +20,6 @@ const formatCompactCurrency = (value) => {
   return String(num);
 };
 
-// tính ngưỡng trần chia hết đẹp cho 4 khoảng trục y
 const getNiceMax = (rawMax) => {
   if (!rawMax || rawMax <= 0) return 100_000;
   const roughStep = rawMax / 4;
@@ -38,7 +36,6 @@ const getNiceMax = (rawMax) => {
   return niceFraction * magnitude * 4;
 };
 
-// vẽ hình chữ nhật chỉ bo tròn 2 góc trên để chân cột bám khít trục hoành
 const buildTopRoundedBarPath = (x, y, width, height, radius = 8) => {
   if (height <= 0) return `M ${x} ${y} L ${x + width} ${y}`;
   const r = Math.min(radius, width / 2, height);
@@ -53,7 +50,6 @@ const buildTopRoundedBarPath = (x, y, width, height, radius = 8) => {
   ].join(' ');
 };
 
-// tạo đường cong mượt có giới hạn biên để không vượt đáy trục 0
 const buildSmoothLinePath = (points, plotBottom) => {
   if (points.length === 0) return '';
   if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
@@ -109,7 +105,6 @@ export function RevenueChart({
 
   const points = data.map((item, index) => {
     const slotWidth = plotWidth / Math.max(data.length, 1);
-    // giữ khoảng lề nhẹ hai đầu cho biểu đồ đường khi có >= 2 điểm để nhãn không chạm trục
     const areaInset = data.length > 1 ? Math.min(36, plotWidth * 0.08) : 0;
     const areaX =
       data.length === 1
@@ -186,7 +181,6 @@ export function RevenueChart({
                 </filter>
               </defs>
 
-              {/* Đường lưới ngang và nhãn trục Y */}
               {ticks.map((tickValue, tickIdx) => {
                 const y = getY(tickValue);
                 const isBaseLine = tickIdx === 0;
@@ -218,7 +212,6 @@ export function RevenueChart({
                 );
               })}
 
-              {/* Đường trục Y bên trái */}
               <line
                 x1={padding.left}
                 y1={padding.top}
@@ -229,7 +222,6 @@ export function RevenueChart({
                 className="text-neutral-300 dark:text-white/20"
               />
 
-              {/* Biểu đồ miền / đường (Doanh thu theo ngày) */}
               {type === 'area' && (
                 <g>
                   {points.length >= 2 && (
@@ -259,7 +251,6 @@ export function RevenueChart({
                         onFocus={() => setHoveredIndex(pt.index)}
                         onBlur={() => setHoveredIndex(null)}
                       >
-                        {/* vùng nhận hover rộng giúp rê chuột dễ dàng */}
                         <rect
                           x={pt.x - 28}
                           y={padding.top}
@@ -320,7 +311,6 @@ export function RevenueChart({
                 </g>
               )}
 
-              {/* Biểu đồ cột gradient (Doanh thu theo phim) */}
               {type === 'bar' &&
                 points.map((pt) => {
                   const isActive = hoveredIndex === pt.index;
@@ -388,7 +378,6 @@ export function RevenueChart({
                 })}
             </svg>
 
-            {/* Tooltip chi tiết khi di chuột hoặc focus */}
             {activePoint && (
               <div
                 role="status"

@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 
-// schema lưu danh sách bắp nước và combo F&B
 const snackSchema = new mongoose.Schema(
   {
     name: {

@@ -5,7 +5,6 @@ const { validateMovieInput } = require('../validators/movie.validator');
 const { fetchPostersByTitle, fetchPostersById } = require('../services/tmdb.service');
 const AppError = require('../utils/AppError');
 
-// chuẩn hóa mảng poster phụ, loại bỏ phần tử rỗng và phần tử trùng với poster chính
 const normalizePosterUrls = (rawPosterUrls, primaryPosterUrl) => {
     if (!Array.isArray(rawPosterUrls)) return undefined;
     const seen = new Set(primaryPosterUrl ? [String(primaryPosterUrl).trim()] : []);
@@ -23,9 +22,6 @@ const normalizePosterUrls = (rawPosterUrls, primaryPosterUrl) => {
     return normalized;
 };
 
-/**
- * Xác định các phim có suất chiếu nhưng toàn bộ suất đã qua giờ (tự động phân loại 'ended')
- */
 const getShowtimeStatusSets = async () => {
     const now = new Date();
     const [anyIds, upcomingIds] = await Promise.all([
@@ -56,11 +52,6 @@ const enrichMovieStatus = (movieDoc, { anySet, upcomingSet, autoEndedSet }) => {
     return obj;
 };
 
-/**
- * @route   GET /api/movies
- * @desc    Lấy danh sách phim có phân trang, tìm kiếm theo tên và lọc theo thể loại, trạng thái, ngày chiếu
- * @access  Public
- */
 const getMovies = async (req, res, next) => {
     try {
         const {
@@ -82,18 +73,15 @@ const getMovies = async (req, res, next) => {
         const andConditions = [];
         const statusSets = await getShowtimeStatusSets();
 
-        // 1. Tìm kiếm theo tên phim ($regex không phân biệt hoa thường, đã escape ký tự đặc biệt)
         if (q && q.trim() !== '') {
             const sanitizedQ = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             query.title = { $regex: sanitizedQ, $options: 'i' };
         }
 
-        // 2. Lọc theo thể loại ($in mảng genres)
         if (genre && genre.trim() !== '') {
             query.genres = { $in: [genre.trim()] };
         }
 
-        // 3. Lọc theo trạng thái ('now_showing', 'coming_soon' hoặc 'ended')
         if (status && status.trim() !== '') {
             const trimmedStatus = status.trim();
             if (trimmedStatus === 'now_showing') {
@@ -120,7 +108,6 @@ const getMovies = async (req, res, next) => {
         if (audio && ['subtitled', 'dubbed'].includes(audio)) query.audioOptions = audio;
         if (ageRating && ['P', 'K', 'T13', 'T16', 'T18', 'C'].includes(ageRating)) query.ageRating = ageRating;
 
-        // Bộ lọc date dùng ngày chiếu tại TP.HCM, không dùng ngày khởi chiếu.
         if (date) {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
                 return next(new AppError('date phải có định dạng YYYY-MM-DD.', 400));
@@ -141,7 +128,6 @@ const getMovies = async (req, res, next) => {
             query.$and = andConditions;
         }
 
-        // Giữ releaseDate/fromDate/toDate để tương thích các màn hình cũ.
         const targetDate = releaseDate;
         if (targetDate && !isNaN(Date.parse(targetDate))) {
             const startOfDay = new Date(targetDate);
@@ -159,12 +145,10 @@ const getMovies = async (req, res, next) => {
             }
         }
 
-        // 5. Phân trang
         const currentPage = Math.max(1, parseInt(page, 10) || 1);
         const limitPerPage = Math.max(1, parseInt(limit, 10) || 8);
         const skip = (currentPage - 1) * limitPerPage;
 
-        // Chạy song song 2 truy vấn lấy dữ liệu và tổng số lượng
         const [rawMovies, total] = await Promise.all([
             Movie.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitPerPage),
             Movie.countDocuments(query),
@@ -184,13 +168,11 @@ const getMovies = async (req, res, next) => {
     }
 };
 
-// lấy danh sách thể loại kèm số lượng phim theo từng thể loại
 const getMovieGenres = async (req, res, next) => {
     try {
         const { status } = req.query;
         const pipeline = [];
 
-        // nếu truyền status thì lọc trước khi gom nhóm
         if (status && status.trim() !== '') {
             const trimmedStatus = status.trim();
             if (trimmedStatus === 'now_showing' || trimmedStatus === 'ended') {
@@ -250,11 +232,6 @@ const getMovieGenres = async (req, res, next) => {
     }
 };
 
-/**
- * @route   GET /api/movies/:id
- * @desc    Lấy chi tiết một bộ phim theo ID
- * @access  Public
- */
 const getMovieById = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -279,11 +256,6 @@ const getMovieById = async (req, res, next) => {
     }
 };
 
-/**
- * @route   POST /api/movies
- * @desc    Tạo mới một bộ phim
- * @access  Private (Chỉ dành cho Admin)
- */
 const createMovie = async (req, res, next) => {
     try {
         const { isValid, errors } = validateMovieInput(req.body, false);
@@ -296,7 +268,6 @@ const createMovie = async (req, res, next) => {
         }
 
         const movieData = { ...req.body };
-        // Chuẩn hóa posterUrl nếu client gửi posterURL
         if (movieData.posterURL && !movieData.posterUrl) {
             movieData.posterUrl = movieData.posterURL;
         }
@@ -315,11 +286,6 @@ const createMovie = async (req, res, next) => {
     }
 };
 
-/**
- * @route   PUT /api/movies/:id
- * @desc    Cập nhật thông tin bộ phim theo ID
- * @access  Private (Chỉ dành cho Admin)
- */
 const updateMovie = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -360,11 +326,6 @@ const updateMovie = async (req, res, next) => {
     }
 };
 
-/**
- * @route   DELETE /api/movies/:id
- * @desc    Xóa bộ phim theo ID
- * @access  Private (Chỉ dành cho Admin)
- */
 const deleteMovie = async (req, res, next) => {
     try {
         const { id } = req.params;
@@ -374,7 +335,6 @@ const deleteMovie = async (req, res, next) => {
             return next(new AppError('Không tìm thấy phim để xóa!', 404));
         }
 
-        // kiểm tra nếu phim còn suất chiếu trong tương lai thì chặn xóa (trả về 409)
         const hasFutureShowtime = await Showtime.exists({
             movieId: id,
             startTime: { $gt: new Date() },
@@ -397,7 +357,6 @@ const deleteMovie = async (req, res, next) => {
     }
 };
 
-// lấy danh sách poster tiếng Việt từ TMDB cho trang quản trị
 const getTmdbPosters = async (req, res, next) => {
     try {
         const { q, tmdbId } = req.query;

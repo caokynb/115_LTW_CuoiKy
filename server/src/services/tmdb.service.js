@@ -20,13 +20,11 @@ const getLanguageRank = (iso) => {
   return LANGUAGE_PRIORITY[iso] ?? 3;
 };
 
-// ảnh nền ngang ưu tiên ảnh sạch không chữ (null) hoặc tiếng Việt, rồi tới tiếng Anh
 const getBackdropLanguageRank = (iso) => {
   if (!iso) return 0;
   return BACKDROP_LANGUAGE_PRIORITY[iso] ?? 3;
 };
 
-// gọi TMDB API bằng Bearer token hoặc api_key dự phòng
 const tmdbFetch = async (endpoint, queryParams = {}) => {
   const readToken = (process.env.TMDB_READ_TOKEN || '').trim();
   const apiKey = (process.env.TMDB_API_KEY || '').trim();
@@ -60,7 +58,6 @@ const tmdbFetch = async (endpoint, queryParams = {}) => {
   return response.json();
 };
 
-// tìm kiếm phim trên TMDB ưu tiên ngôn ngữ tiếng Việt
 const searchTmdbMovies = async (query) => {
   const cleanQuery = String(query || '').trim();
   if (!cleanQuery) return [];
@@ -74,7 +71,6 @@ const searchTmdbMovies = async (query) => {
   return Array.isArray(data?.results) ? data.results : [];
 };
 
-// lọc và sắp xếp danh sách ảnh TMDB theo độ ưu tiên ngôn ngữ và điểm đánh giá
 const pickUniqueTmdbImages = (rawItems, rankFn, imageBase, limit) => {
   const sorted = Array.isArray(rawItems) ? [...rawItems] : [];
   sorted.sort((a, b) => {
@@ -99,14 +95,12 @@ const pickUniqueTmdbImages = (rawItems, rankFn, imageBase, limit) => {
   return uniqueUrls;
 };
 
-// lấy cả bộ poster dọc (w500) và backdrop ngang (w1280) trong 1 lần gọi TMDB
 const getTmdbMovieImages = async (tmdbId, limit = MAX_POSTERS) => {
   const safeLimit = Math.max(1, Math.min(MAX_POSTERS, Number(limit) || MAX_POSTERS));
   const data = await tmdbFetch(`/movie/${tmdbId}/images`, {
     include_image_language: 'vi,en,null',
   });
 
-  // chỉ giữ các ảnh backdrop đúng tỷ lệ nằm ngang, ưu tiên ảnh độ phân giải HD+ (>= 1280px)
   const landscapeBackdrops = (Array.isArray(data?.backdrops) ? data.backdrops : []).filter(
     (item) => !item?.width || !item?.height || item.width > item.height
   );
@@ -124,7 +118,6 @@ const getTmdbMovieImages = async (tmdbId, limit = MAX_POSTERS) => {
   };
 };
 
-// lấy danh sách URL poster từ TMDB, ưu tiên poster tiếng Việt lên đầu
 const getTmdbMoviePosters = async (tmdbId, limit = MAX_POSTERS) => {
   const { posters } = await getTmdbMovieImages(tmdbId, limit);
   return posters;
@@ -164,7 +157,6 @@ const buildTmdbMediaResult = ({
   };
 };
 
-// lấy bộ poster và backdrop tiếng Việt cho 1 phim theo tên tìm kiếm
 const fetchPostersByTitle = async (title, limit = MAX_POSTERS) => {
   const results = await searchTmdbMovies(title);
   if (results.length === 0) return null;
@@ -184,7 +176,6 @@ const fetchPostersByTitle = async (title, limit = MAX_POSTERS) => {
   });
 };
 
-// lấy bộ poster và backdrop tiếng Việt trực tiếp theo TMDB ID
 const fetchPostersById = async (tmdbId, limit = MAX_POSTERS) => {
   const numericId = Number(tmdbId);
   if (!Number.isInteger(numericId) || numericId <= 0) {

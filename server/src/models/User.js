@@ -82,7 +82,6 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Method kiểm tra mật khẩu
 userSchema.methods.comparePassword = async function (candidatePassword) {
   if (!this.passwordHash) {
     throw new Error('Mật khẩu mã hóa không tồn tại trên đối tượng người dùng');
@@ -90,7 +89,6 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.passwordHash);
 };
 
-// Static method mã hóa mật khẩu
 userSchema.statics.hashPassword = async function (password) {
   const salt = await bcrypt.genSalt(10);
   return await bcrypt.hash(password, salt);

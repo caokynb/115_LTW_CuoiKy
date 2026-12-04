@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // bỏ qua nếu môi trường không cho phép đổi DNS
 }
 
 const dotenv = require('dotenv');
@@ -66,7 +65,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
   });
 
   after(async () => {
-    // dọn sạch dữ liệu test khỏi MongoDB
     if (createdShowtimeIds.length > 0) {
       await Showtime.deleteMany({ _id: { $in: createdShowtimeIds } });
     }
@@ -100,7 +98,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
       trailerYoutubeId: 'Way9Dexny3w',
     };
 
-    // chưa đăng nhập -> 401
     const unauthRes = await fetch(`${baseUrl}/api/movies`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -108,7 +105,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
     });
     assert.equal(unauthRes.status, 401);
 
-    // tài khoản member -> 403
     const memberRes = await fetch(`${baseUrl}/api/movies`, {
       method: 'POST',
       headers: {
@@ -119,7 +115,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
     });
     assert.equal(memberRes.status, 403);
 
-    // thiếu trường bắt buộc -> 400
     const invalidRes = await fetch(`${baseUrl}/api/movies`, {
       method: 'POST',
       headers: {
@@ -130,7 +125,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
     });
     assert.equal(invalidRes.status, 400);
 
-    // admin gửi đầy đủ -> 201
     const createRes = await fetch(`${baseUrl}/api/movies`, {
       method: 'POST',
       headers: {
@@ -171,13 +165,11 @@ describe('Movie API Endpoints (/api/movies)', () => {
     assert.equal(listBody.total, 1);
     assert.equal(listBody.page, 1);
 
-    // GET /:id hợp lệ
     const detailRes = await fetch(`${baseUrl}/api/movies/${movie._id}`);
     const detailBody = await detailRes.json();
     assert.equal(detailRes.status, 200);
     assert.equal(detailBody.data.title, uniqueTitle);
 
-    // GET /:id không tồn tại -> 404
     const fakeId = new mongoose.Types.ObjectId();
     const notFoundRes = await fetch(`${baseUrl}/api/movies/${fakeId}`);
     assert.equal(notFoundRes.status, 404);
@@ -211,7 +203,6 @@ describe('Movie API Endpoints (/api/movies)', () => {
   });
 
   it('DELETE /api/movies/:id chặn xóa phim còn suất chiếu tương lai (409) và cho phép xóa phim hết suất', async () => {
-    // 1. Tạo phim có suất chiếu trong tương lai -> phải trả 409
     const movieWithFuture = await Movie.create({
       title: `Movie Future Showtime ${Date.now()}`,
       description: 'Phim còn suất chiếu tương lai',
@@ -244,11 +235,9 @@ describe('Movie API Endpoints (/api/movies)', () => {
     assert.equal(conflictRes.status, 409);
     assert.match(conflictBody.message, /suất chiếu trong tương lai/i);
 
-    // phim vẫn còn trong DB
     const stillExists = await Movie.findById(movieWithFuture._id);
     assert.ok(stillExists);
 
-    // 2. Tạo phim chỉ có suất chiếu trong quá khứ (hết suất) -> phải xóa được (200)
     const moviePastOnly = await Movie.create({
       title: `Movie Past Showtime ${Date.now()}`,
       description: 'Phim đã hết suất chiếu',

@@ -29,7 +29,6 @@ const QUICK_MODULES = [
   },
 ];
 
-// trang chủ hiển thị banner phim nổi bật, các phân khu chức năng nhanh và danh sách phim
 export function Home() {
   const navigate = useNavigate();
   const [quickCinemaId, setQuickCinemaId] = useState('');
@@ -53,7 +52,6 @@ export function Home() {
 
   return (
     <div className="space-y-12">
-      {/* Vùng 1: Banner phim nổi bật */}
       <HeroCarousel movies={featuredMovies} loading={nowLoading} />
 
       <section aria-labelledby="quick-book-title" className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card sm:p-6">
@@ -65,7 +63,6 @@ export function Home() {
         </div>
       </section>
 
-      {/* Vùng 2: Phân khu truy cập chức năng nhanh */}
       <section aria-label="Truy cập nhanh chức năng" className="grid gap-4 sm:grid-cols-3">
         {QUICK_MODULES.map((item) => (
           <Link
@@ -104,7 +101,6 @@ export function Home() {
         ))}
       </section>
 
-      {/* Vùng 3: Khu vực phim đang chiếu */}
       <section className="space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -138,7 +134,6 @@ export function Home() {
         />
       </section>
 
-      {/* Vùng 4: Khu vực phim sắp chiếu */}
       <section className="space-y-5 border-t border-neutral-200 pt-10 dark:border-cinema-borderSubtle">
         <div className="flex items-end justify-between gap-4">
           <div className="flex items-start gap-3">

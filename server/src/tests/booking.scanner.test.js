@@ -205,7 +205,6 @@ describe('Check-in Scanner API (T17: POST & PATCH /api/bookings/:id/check-in)', 
     assert.equal(body.data.status, 'checked-in');
     assert.ok(body.data.checkedInAt);
 
-    // Kiểm tra trực tiếp trong DB
     const updated = await Booking.findById(validBooking._id);
     assert.equal(updated.status, 'checked-in');
   });

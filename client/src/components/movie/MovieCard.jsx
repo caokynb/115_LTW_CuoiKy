@@ -10,7 +10,6 @@ const DEFAULT_POSTER =
 
 const POSTER_ROTATE_MS = 4500;
 
-// Format ngày khởi chiếu sang định dạng ngày/tháng/năm của Việt Nam
 const formatDate = (dateString) => {
   if (!dateString) return '';
   try {
@@ -43,7 +42,6 @@ export function MovieCard({ movie }) {
     formats = [],
   } = movie || {};
 
-  // gom danh sách poster không trùng lặp để luân phiên trên thẻ phim
   const posters = useMemo(() => {
     const list = [];
     const seen = new Set();
@@ -72,7 +70,6 @@ export function MovieCard({ movie }) {
       }
     }
 
-    // lệch pha thời gian bắt đầu nhẹ theo _id để các thẻ không chớp cùng lúc
     const staggerMs = _id
       ? (_id.charCodeAt(_id.length - 1) % 4) * 350
       : 0;
@@ -151,7 +148,6 @@ export function MovieCard({ movie }) {
           </div>
         )}
 
-        {/* Khung tóm tắt phim phủ mượt toàn poster, không gãy mép khi hover */}
         <div
           style={{
             background:
@@ -173,7 +169,6 @@ export function MovieCard({ movie }) {
         </div>
       </Link>
 
-      {/* rãnh xé vé xem phim hai bên thẻ phim */}
       <div className="relative flex items-center bg-neutral-100/90 dark:bg-[#232323]" aria-hidden="true">
         <div className="-ml-3 h-6 w-6 shrink-0 rounded-full border border-neutral-200 bg-neutral-50 dark:border-cinema-borderSubtle dark:bg-cinema-bg" />
         <div className="mx-1.5 flex-1 border-t-2 border-dashed border-neutral-300 dark:border-neutral-600/80" />

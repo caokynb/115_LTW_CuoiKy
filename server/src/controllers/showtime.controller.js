@@ -92,7 +92,6 @@ const getShowtimes = async (req, res, next) => {
       if (Number.isNaN(dateCheck.getTime()) || dateCheck.toISOString().slice(0, 10) !== date) {
         return next(new AppError('Ngày lọc không hợp lệ.', 400));
       }
-      // API dates represent calendar days in Ho Chi Minh City (UTC+7).
       const from = new Date(dateCheck.getTime() - 7 * 60 * 60 * 1000);
       const until = new Date(from.getTime() + 24 * 60 * 60 * 1000);
       filter.startTime = { $gte: from, $lt: until };

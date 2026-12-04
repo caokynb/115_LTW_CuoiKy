@@ -2,21 +2,19 @@ import React, { useEffect, useState } from 'react';
 import api, { getErrorMessage } from '../../api/axios';
 import { Spinner } from '../ui';
 
-// khu vực chọn thêm combo bắp nước khi đặt vé
 export function SnackSelector({
-  snacks: snacksProp = null, // cho phép truyền sẵn danh sách món (dùng khi test hoặc dữ liệu có sẵn)
-  selectedSnacks = [], // mảng [{ snackId, name, price, quantity }]
-  onChange, // gọi lại khi thay đổi số lượng món
-  onBack, // tùy chọn: quay lại bước chọn ghế
-  onSkip, // tùy chọn: bỏ qua bắp nước để đặt vé ngay
-  onContinue, // tùy chọn: tiếp tục xác nhận thanh toán
+  snacks: snacksProp = null,
+  selectedSnacks = [],
+  onChange,
+  onBack,
+  onSkip,
+  onContinue,
   disabled = false,
 }) {
   const [items, setItems] = useState(Array.isArray(snacksProp) ? snacksProp : []);
   const [loading, setLoading] = useState(!Array.isArray(snacksProp));
   const [error, setError] = useState('');
 
-  // tải danh sách combo đang bán từ API nếu chưa truyền prop snacks
   useEffect(() => {
     if (Array.isArray(snacksProp)) {
       setItems(snacksProp);
@@ -47,13 +45,11 @@ export function SnackSelector({
     return () => controller.abort();
   }, [snacksProp]);
 
-  // lấy số lượng hiện tại của từng món đang chọn
   const getQuantity = (snackId) => {
     const found = selectedSnacks.find((s) => s.snackId === snackId);
     return found ? found.quantity : 0;
   };
 
-  // tăng hoặc giảm số lượng combo đã chọn
   const updateQuantity = (snack, delta) => {
     if (!onChange || disabled) return;
     const currentQty = getQuantity(snack._id);
@@ -146,7 +142,6 @@ export function SnackSelector({
                   </div>
                 </div>
 
-                {/* cụm nút tăng giảm số lượng */}
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"

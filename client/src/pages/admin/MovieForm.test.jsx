@@ -72,7 +72,6 @@ describe('MovieForm Page (A07)', () => {
       target: { value: 'https://www.youtube.com/watch?v=zSWdZVtXT7E&feature=youtu.be' },
     });
 
-    // kiểm tra hiển thị xem trước poster và YouTube ID đã tách
     expect(screen.getByText(/Đã nhận diện YouTube ID: zSWdZVtXT7E/i)).toBeInTheDocument();
     expect(screen.getByAltText('Interstellar')).toHaveAttribute(
       'src',

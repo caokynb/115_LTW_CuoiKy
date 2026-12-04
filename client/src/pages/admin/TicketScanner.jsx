@@ -133,7 +133,6 @@ export function TicketScanner() {
             handleScanSubmit(rawVal);
           }
         } catch (e) {
-          // Thử fallback jsQR nếu BarcodeDetector không hỗ trợ trên trình duyệt hiện tại
           try {
             const fallbackVal = decodeFrameWithJsQr(videoRef.current);
             if (fallbackVal) {
@@ -314,7 +313,6 @@ export function TicketScanner() {
         </div>
       </header>
 
-      {/* Vùng Camera nếu bật */}
       {cameraActive && (
         <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-black p-4 text-center">
           <video ref={videoRef} playsInline muted className="mx-auto max-h-72 w-full max-w-md rounded-lg object-cover" />
@@ -330,7 +328,6 @@ export function TicketScanner() {
         </div>
       )}
 
-      {/* Form chọn suất chiếu kiểm soát & nhập/quét mã vạch */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <form onSubmit={onSubmitForm} className="space-y-4">
           <div>
@@ -379,7 +376,6 @@ export function TicketScanner() {
         </form>
       </div>
 
-      {/* Kết quả quét trực quan ngay lập tức */}
       {scanResult && (
         <div
           data-testid="scan-result"
@@ -446,7 +442,6 @@ export function TicketScanner() {
         </div>
       )}
 
-      {/* Lịch sử soát vé gần đây */}
       {history.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h3 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">

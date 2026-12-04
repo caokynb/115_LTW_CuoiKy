@@ -25,7 +25,6 @@ export function SeatLegend({ standardPrice, vipPrice, showHeldLegend = false, cl
       boxClass:
         'bg-brand-600 text-white border border-brand-500 shadow-sm ring-2 ring-brand-300',
     },
-    // chỉ thêm chú thích màu vàng khi có ít nhất một ghế đang được người khác giữ chỗ
     ...(showHeldLegend
       ? [
           {

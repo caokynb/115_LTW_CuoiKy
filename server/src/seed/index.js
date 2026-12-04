@@ -72,7 +72,6 @@ const seedMovies = async (reference) => {
     );
     created += result.upsertedCount || 0;
 
-    // nâng cấp dữ liệu phim mẫu cũ nếu vẫn dùng ảnh placeholder, chưa có poster phụ hoặc chưa có backdrop ngang
     await Movie.updateOne(
       {
         title: document.title,
@@ -125,7 +124,6 @@ const seedRooms = async (cinema) => {
     const rooms = await Room.find({ name: { $in: roomSeeds.map(({ name }) => name) } }).select('_id');
     const roomIds = rooms.map((room) => room._id);
     if (roomIds.length) {
-      // Chỉ chuẩn hóa phòng mẫu được quản lý bởi seed, không xóa dữ liệu rạp khác.
       await Cinema.updateMany(
         { _id: { $ne: cinema._id }, rooms: { $in: roomIds } },
         { $pull: { rooms: { $in: roomIds } } }

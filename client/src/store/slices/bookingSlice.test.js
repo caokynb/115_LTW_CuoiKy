@@ -112,7 +112,6 @@ describe('bookingSlice', () => {
       expect(state.selectedSeats).toHaveLength(8);
       expect(state.error).toBeNull();
 
-      // Attempting to select 9th seat
       const seat9 = { row: 'A', number: 9, seatType: 'standard', price: 80000 };
       const rejectedState = bookingReducer(state, toggleSeat(seat9));
 
@@ -126,16 +125,13 @@ describe('bookingSlice', () => {
       for (let i = 1; i <= 8; i++) {
         state = bookingReducer(state, toggleSeat({ row: 'A', number: i, seatType: 'standard', price: 80000 }));
       }
-      // Trigger error with 9th seat
       state = bookingReducer(state, toggleSeat({ row: 'A', number: 9, seatType: 'standard', price: 80000 }));
       expect(state.error).toBe('Bạn chỉ có thể chọn tối đa 8 ghế!');
 
-      // Deselect 1st seat
       state = bookingReducer(state, toggleSeat({ row: 'A', number: 1, seatType: 'standard', price: 80000 }));
       expect(state.selectedSeats).toHaveLength(7);
       expect(state.error).toBeNull();
 
-      // Now 9th seat can be added
       state = bookingReducer(state, toggleSeat({ row: 'A', number: 9, seatType: 'standard', price: 80000 }));
       expect(state.selectedSeats).toHaveLength(8);
       expect(state.error).toBeNull();
@@ -224,7 +220,6 @@ describe('bookingSlice', () => {
     });
 
     test('selectTotalPrice should calculate sum of seat prices', () => {
-      // 80000 + 80000 + 120000 = 280000
       expect(selectTotalPrice(rootState)).toBe(280000);
       expect(selectTotalPrice({})).toBe(0);
     });

@@ -2,13 +2,12 @@ import React, { useEffect, useState } from 'react';
 import api, { getErrorMessage } from '../../api/axios';
 import { Button } from '../ui';
 
-// ô nhập và kiểm tra mã giảm giá tại bước xác nhận đặt vé
 export function CouponInput({
-  orderAmount = 0, // tổng tiền đơn hàng trước khi giảm
-  appliedCoupon = null, // thông tin mã giảm giá đã áp dụng thành công
-  onApply, // gọi lại khi kiểm tra mã thành công
-  onRemove, // gọi lại khi người dùng bỏ mã đang áp dụng
-  disabled = false, // khóa thao tác khi đang gửi đơn
+  orderAmount = 0,
+  appliedCoupon = null,
+  onApply,
+  onRemove,
+  disabled = false,
 }) {
   const [code, setCode] = useState('');
   const [checking, setChecking] = useState(false);
@@ -24,7 +23,6 @@ export function CouponInput({
     return () => { active = false; };
   }, []);
 
-  // gửi mã lên API POST /api/coupons/validate để kiểm tra và tính tiền giảm
   const handleApply = async () => {
     const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
@@ -51,7 +49,6 @@ export function CouponInput({
     }
   };
 
-  // bỏ mã giảm giá đang áp dụng
   const handleRemove = () => {
     setError('');
     if (onRemove) onRemove();

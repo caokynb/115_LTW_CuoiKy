@@ -1,6 +1,5 @@
 import React from 'react';
 
-// Component hiển thị nhãn thể loại phim dạng viên thuốc (badge/pill)
 export function GenreTag({ genre, className = '' }) {
   if (!genre) return null;
 

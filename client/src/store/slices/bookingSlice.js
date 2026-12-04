@@ -38,11 +38,9 @@ export const bookingSlice = createSlice({
       );
 
       if (existingIndex >= 0) {
-        // Seat is already selected -> Deselect seat and clear error
         state.selectedSeats.splice(existingIndex, 1);
         state.error = null;
       } else {
-        // Attempting to select a new seat
         if (state.selectedSeats.length >= 8) {
           state.error = 'Bạn chỉ có thể chọn tối đa 8 ghế!';
           return;
@@ -109,11 +107,9 @@ export const {
   clearBookingError,
 } = bookingSlice.actions;
 
-// Aliases for convenience across components
 export const setBookingShowtime = setShowtimeId;
 export const clearError = clearBookingError;
 
-// Selectors
 export const selectBookingState = (state) => state.booking;
 export const selectBooking = selectBookingState;
 export const selectShowtimeId = (state) => state.booking?.showtimeId ?? null;

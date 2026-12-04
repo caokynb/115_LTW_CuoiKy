@@ -6,7 +6,6 @@ import MovieReviews from '../components/movie/MovieReviews';
 import { Button, EmptyState, Modal } from '../components/ui';
 import ShowtimeList from '../components/showtime/ShowtimeList';
 
-// Ảnh mặc định khi poster bị lỗi hoặc chưa có ảnh
 const DEFAULT_POSTER =
   'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&auto=format&fit=crop&q=60';
 
@@ -21,7 +20,6 @@ const formatDate = (value) => {
   }).format(date);
 };
 
-// khung skeleton hiển thị khi trang chi tiết phim đang tải dữ liệu
 function MovieDetailSkeleton() {
   return (
     <div
@@ -73,11 +71,9 @@ function MovieDetailSkeleton() {
 }
 
 export function MovieDetail() {
-  // lấy id của phim từ đường dẫn URL (/movies/:id)
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // state lưu thông tin phim và trạng thái tải
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -85,16 +81,13 @@ export function MovieDetail() {
 
   const [cinemaId, setCinemaId] = useState(() => window.localStorage.getItem('cinemaId') || '');
 
-  // state đóng/mở popup xem trailer YouTube và modal cảnh báo độ tuổi
   const [isTrailerOpen, setIsTrailerOpen] = useState(false);
   const [pendingShowtimeId, setPendingShowtimeId] = useState(null);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [backdropLoadFailed, setBackdropLoadFailed] = useState(false);
   const [showtimeSummary, setShowtimeSummary] = useState(null);
 
-  // Gọi API lấy chi tiết phim khi id thay đổi
   useEffect(() => {
-    // nếu không có id thì báo không tìm thấy luôn
     if (!id) {
       setNotFound(true);
       setLoading(false);
@@ -107,16 +100,13 @@ export function MovieDetail() {
     setErrorMessage('');
     setBackdropLoadFailed(false);
 
-    // gọi endpoint GET /api/movies/:id
     api
       .get(`/movies/${id}`, { signal: controller.signal })
       .then((res) => {
-        // gán dữ liệu phim nhận được từ backend
         setMovie(res.data?.data || null);
       })
       .catch((err) => {
         if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return;
-        // nếu backend trả về 404 (không tìm thấy hoặc sai định dạng ID)
         if (err.response?.status === 404) {
           setNotFound(true);
         } else {
@@ -136,7 +126,6 @@ export function MovieDetail() {
     return () => window.removeEventListener('cinema:change', handleCinemaChange);
   }, []);
 
-  // cuộn trang mượt mà xuống khu vực suất chiếu khi bấm nút Đặt vé
   const scrollToBooking = () => {
     const el = document.getElementById('booking-section');
     if (el) {
@@ -144,12 +133,10 @@ export function MovieDetail() {
     }
   };
 
-  // 1. Trường hợp đang tải trang -> hiển thị skeleton
   if (loading) {
     return <MovieDetailSkeleton />;
   }
 
-  // 2. Trường hợp ID sai hoặc phim không tồn tại -> hiển thị trang không tìm thấy
   if (notFound) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
@@ -165,7 +152,6 @@ export function MovieDetail() {
     );
   }
 
-  // 3. Trường hợp lỗi kết nối server
   if (errorMessage) {
     return (
       <div className="mx-auto max-w-xl px-4 py-12 text-center">
@@ -187,10 +173,8 @@ export function MovieDetail() {
     );
   }
 
-  // nếu không có dữ liệu phim thì dừng
   if (!movie) return null;
 
-  // bóc tách dữ liệu phim ra các biến cho gọn
   const {
     title,
     description,
@@ -212,7 +196,6 @@ export function MovieDetail() {
   const canBook = isNowShowing && !(showtimeSummary && showtimeSummary.upcomingCount === 0);
   const ageMeta = AGE_RATING_META[ageRating] || AGE_RATING_META.P;
 
-  // kiểm tra nhãn độ tuổi trước khi cho chuyển sang trang chọn ghế
   const handleSelectShowtime = (showtimeId) => {
     if (ageMeta.requiresWarning) {
       setAgeConfirmed(false);
@@ -222,7 +205,6 @@ export function MovieDetail() {
     navigate(`/showtimes/${showtimeId}/seats`);
   };
 
-  // xác nhận đủ tuổi và chuyển sang sơ đồ ghế
   const handleConfirmAgeAndNavigate = () => {
     if (!pendingShowtimeId || !ageConfirmed) return;
     const targetId = pendingShowtimeId;
@@ -232,9 +214,7 @@ export function MovieDetail() {
 
   return (
     <div className="overflow-x-hidden pb-16">
-      {/* khối Hero Banner trên cùng chỉ dùng ảnh nền ngang backdrop sắc nét (hoặc nền tối chuyển sắc nếu chưa có backdrop) */}
       <div className="relative overflow-hidden border-b border-neutral-200 bg-cinema-card text-white dark:border-cinema-borderSubtle">
-        {/* ảnh nền phủ tạo chiều sâu */}
         {showBackdrop ? (
           <img
             src={backdrop}
@@ -264,7 +244,6 @@ export function MovieDetail() {
 
         <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
           <div className="flex flex-col gap-8 md:flex-row md:items-start lg:gap-12">
-            {/* Ảnh poster phim */}
             <div className="mx-auto w-full max-w-[240px] shrink-0 sm:max-w-[288px] md:mx-0">
               <div className="group relative aspect-[2/3] overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-800 shadow-2xl">
                 <img
@@ -279,7 +258,6 @@ export function MovieDetail() {
                   className="h-full w-full object-cover"
                 />
 
-                {/* Nút xem trailer tròn nổi trên ảnh poster */}
                 {trailerYoutubeId && (
                   <button
                     type="button"
@@ -295,16 +273,13 @@ export function MovieDetail() {
                   </button>
                 )}
 
-                {/* Nhãn phân loại độ tuổi trên góc poster */}
                 <div className="absolute right-3 top-3 z-10">
                   <AgeRatingBadge rating={ageRating} />
                 </div>
               </div>
             </div>
 
-            {/* Thông tin chính của phim */}
             <div className="flex min-w-0 flex-1 flex-col justify-center">
-              {/* Nhãn trạng thái đang chiếu / sắp chiếu / đã chiếu và độ tuổi */}
               <div className="mb-3 flex flex-wrap items-center gap-2.5">
                 {isEnded ? (
                   <span className="inline-flex items-center rounded-md bg-slate-600/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
@@ -322,12 +297,10 @@ export function MovieDetail() {
                 <AgeRatingBadge rating={ageRating} showDescription />
               </div>
 
-              {/* Tên phim */}
               <h1 className="break-words text-2xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
                 {title}
               </h1>
 
-              {/* Danh sách thể loại */}
               {Array.isArray(genres) && genres.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {genres.map((g, idx) => (
@@ -336,7 +309,6 @@ export function MovieDetail() {
                 </div>
               )}
 
-              {/* Thông số thời lượng & ngày chiếu */}
               <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-slate-300">
                 {duration > 0 && (
                   <div className="flex items-center gap-1.5">
@@ -357,7 +329,6 @@ export function MovieDetail() {
                 )}
               </div>
 
-              {/* Các nút bấm thao tác: Đặt vé & Xem trailer */}
               <div className="mt-8 flex flex-wrap gap-3">
                 {canBook ? (
                   <Button variant="primary" size="md" onClick={scrollToBooking}>
@@ -392,9 +363,7 @@ export function MovieDetail() {
         </div>
       </div>
 
-      {/* Nội dung chi tiết phim và lịch chiếu */}
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Phần tóm tắt nội dung */}
         <section className="mb-12">
           <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
             Nội dung phim
@@ -406,7 +375,6 @@ export function MovieDetail() {
           </div>
         </section>
 
-        {/* Vùng chờ hiển thị suất chiếu */}
         <section id="booking-section" className="scroll-mt-24">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
@@ -444,7 +412,6 @@ export function MovieDetail() {
         </div>
       </div>
 
-      {/* Modal phát video trailer YouTube */}
       <TrailerModal
         isOpen={isTrailerOpen}
         onClose={() => setIsTrailerOpen(false)}
@@ -452,7 +419,6 @@ export function MovieDetail() {
         movieTitle={title}
       />
 
-      {/* Modal cảnh báo độ tuổi trước khi chọn ghế cho phim T16/T18/C */}
       <Modal
         isOpen={Boolean(pendingShowtimeId)}
         onClose={() => setPendingShowtimeId(null)}

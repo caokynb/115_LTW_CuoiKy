@@ -17,7 +17,6 @@ const INITIAL_FORM = {
   isAvailable: true,
 };
 
-// trang admin quản lý danh sách combo bắp nước F&B
 export function AdminSnacks() {
   const toast = useToast();
   const [snacks, setSnacks] = useState([]);
@@ -34,7 +33,6 @@ export function AdminSnacks() {
   const [snackToDelete, setSnackToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // tải toàn bộ danh sách bắp nước (bao gồm món đang ẩn)
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -224,7 +222,6 @@ export function AdminSnacks() {
         )}
       </div>
 
-      {/* modal tạo hoặc sửa combo bắp nước */}
       <Modal
         isOpen={formOpen}
         onClose={() => !saving && setFormOpen(false)}
@@ -320,7 +317,6 @@ export function AdminSnacks() {
         </form>
       </Modal>
 
-      {/* modal xác nhận xóa */}
       <Modal
         isOpen={Boolean(snackToDelete)}
         onClose={() => !deleting && setSnackToDelete(null)}

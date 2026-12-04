@@ -3,10 +3,6 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Spinner } from '../components/ui';
 
-/**
- * Route bảo vệ yêu cầu người dùng đã đăng nhập.
- * Nếu chưa đăng nhập sẽ điều hướng về /login kèm vị trí trang hiện tại.
- */
 export function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();

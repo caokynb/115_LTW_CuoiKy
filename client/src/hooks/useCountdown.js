@@ -22,7 +22,7 @@ export default function useCountdown(totalSeconds, onExpire) {
     }, 1000);
 
     return () => clearInterval(id);
-  }, [totalSeconds]);// 24 25 tối ưu bộ nhớ
+  }, [totalSeconds]);
 
   return secondsLeft;
 }

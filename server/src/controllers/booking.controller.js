@@ -12,10 +12,6 @@ const { sendBookingConfirmationEmail } = require('../services/email.service');
 const AppError = require('../utils/AppError');
 const { calculateTier } = require('./loyalty.controller');
 
-/**
- * Tạo đơn đặt vé mới
- * POST /api/bookings
- */
 const createBooking = async (req, res, next) => {
   try {
     if (!req.user || !req.user._id) {
@@ -25,7 +21,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // Tài khoản Admin chỉ dùng để quản trị hệ thống, không được phép đặt vé
     if (req.user.role === 'admin') {
       return res.status(403).json({
         success: false,
@@ -35,7 +30,6 @@ const createBooking = async (req, res, next) => {
 
     const { showtimeId, seats, couponCode, snacks } = req.body || {};
 
-    // 1. Kiểm tra tính hợp lệ của showtimeId
     if (!showtimeId || !mongoose.Types.ObjectId.isValid(showtimeId)) {
       return res.status(400).json({
         success: false,
@@ -43,7 +37,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // 2. Kiểm tra danh sách ghế (tối thiểu 1, tối đa 8 ghế)
     if (!Array.isArray(seats) || seats.length < 1 || seats.length > 8) {
       return res.status(400).json({
         success: false,
@@ -51,7 +44,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // 3. Phân tích và kiểm tra định dạng từng ghế, chống trùng ghế trong request payload
     const resolvedSeats = [];
     const seenSeatKeys = new Set();
 
@@ -83,7 +75,6 @@ const createBooking = async (req, res, next) => {
 
       let rowIndex;
       if (/^[A-Z]+$/.test(rowStr)) {
-        // Hỗ trợ hàng ghế A..Z (1..26) và hàng ghế nhiều ký tự AA+ (27+)
         rowIndex = 0;
         for (let i = 0; i < rowStr.length; i += 1) {
           rowIndex = rowIndex * 26 + (rowStr.charCodeAt(i) - 64);
@@ -113,7 +104,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // 4. Lấy thông tin suất chiếu, phim và phòng chiếu
     const showtime = await Showtime.findById(showtimeId)
       .populate('movieId', 'title duration posterUrl')
       .populate('roomId');
@@ -141,7 +131,6 @@ const createBooking = async (req, res, next) => {
       return res.status(400).json({ success: false, message: `Ghế ${disabledSelection.row}${disabledSelection.number} không phục vụ.` });
     }
 
-    // 5. Kiểm tra thời gian bắt đầu suất chiếu (không được đặt suất chiếu trong quá khứ)
     if (new Date(showtime.startTime) <= new Date()) {
       return res.status(400).json({
         success: false,
@@ -149,7 +138,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // 6. Kiểm tra giới hạn ghế trong phòng chiếu và tính giá vé authoritative từ Server
     for (const seat of resolvedSeats) {
       if (
         seat.rowIndex < 1 ||
@@ -171,10 +159,8 @@ const createBooking = async (req, res, next) => {
       seat.price = isVip ? showtime.vipPrice : showtime.standardPrice;
     }
 
-    // Tính tổng tiền dựa trên giá vé do Server xác định (bỏ qua mọi giá vé từ Client)
     const seatTotal = resolvedSeats.reduce((sum, s) => sum + s.price, 0);
 
-    // kiểm tra và cộng tiền combo bắp nước từ giá gốc trong database
     let snackTotal = 0;
     const resolvedSnacks = [];
 
@@ -251,7 +237,6 @@ const createBooking = async (req, res, next) => {
     let appliedCouponCode = null;
     let couponToReserve = null;
 
-    // nếu có mã giảm giá thì kiểm tra và tính lại tổng tiền trên server
     if (couponCode !== undefined && couponCode !== null && String(couponCode).trim() !== '') {
       const couponResult = await evaluateCoupon(couponCode, totalPrice, req.user._id);
       couponToReserve = couponResult.coupon;
@@ -260,7 +245,6 @@ const createBooking = async (req, res, next) => {
       appliedCouponCode = couponResult.coupon.code;
     }
 
-    // kiểm tra dùng điểm tích lũy thanh toán (T18)
     let pointsToUse = Number(req.body.pointsToUse || req.body.usePoints || 0);
     let currentUser = currentUserForTier;
     if (pointsToUse > 0) {
@@ -282,7 +266,6 @@ const createBooking = async (req, res, next) => {
       totalPrice = Math.max(0, totalPrice - pointsToUse);
     }
 
-    // 7. Kiểm tra trùng ghế (Tier 1 - Pre-check query)
     const seatConditions = resolvedSeats.map((s) => ({
       row: s.row,
       number: s.number,
@@ -305,7 +288,6 @@ const createBooking = async (req, res, next) => {
       });
     }
 
-    // giữ lượt sử dụng coupon an toàn trước khi tạo booking
     let reservedCoupon = null;
     if (couponToReserve) {
       reservedCoupon = await Coupon.findOneAndUpdate(
@@ -326,7 +308,6 @@ const createBooking = async (req, res, next) => {
       }
     }
 
-    // 8. Tạo đơn đặt vé và vé (Tier 2 - Bắt lỗi trùng khóa E11000 khi có tranh chấp đồng thời)
     let booking;
     try {
       booking = await Booking.create({
@@ -353,7 +334,6 @@ const createBooking = async (req, res, next) => {
 
       const tickets = await Ticket.insertMany(ticketDocs, { ordered: true });
 
-      // 1. Trừ điểm atomic bằng $inc nếu dùng điểm thanh toán (T18)
       if (pointsToUse > 0) {
         const deductedUser = await User.findOneAndUpdate(
           { _id: req.user._id, rewardPoints: { $gte: pointsToUse } },
@@ -375,7 +355,6 @@ const createBooking = async (req, res, next) => {
         });
       }
 
-      // 2. Tự động tích 5% giá trị đơn vé vào tài khoản bằng atomic $inc (T18)
       const pointsEarned = Math.floor(totalPrice * 0.05);
       if (pointsEarned > 0) {
         const earnedUser = await User.findByIdAndUpdate(
@@ -400,7 +379,6 @@ const createBooking = async (req, res, next) => {
       booking.pointsEarned = pointsEarned;
       await booking.save();
 
-      // 3. Gửi email xác nhận vé điện tử kèm mã QR tự động (feat/email-ticket)
       try {
         if (!currentUser) currentUser = await User.findById(req.user._id);
         const cinemaDoc = room?._id
@@ -429,7 +407,6 @@ const createBooking = async (req, res, next) => {
         },
       });
     } catch (err) {
-      // hoàn lại lượt dùng coupon nếu tạo đơn hoặc tạo vé thất bại
       if (reservedCoupon && reservedCoupon._id) {
         try {
           await Coupon.findByIdAndUpdate(reservedCoupon._id, { $inc: { usedCount: -1 } });
@@ -437,7 +414,6 @@ const createBooking = async (req, res, next) => {
           console.error('[Booking Controller] Lỗi hoàn lượt coupon:', couponErr);
         }
       }
-      // Dọn dẹp booking và các vé đã chèn dở dang nếu xảy ra lỗi trong quá trình tạo vé
       if (booking && booking._id) {
         try {
           await Ticket.deleteMany({ bookingId: booking._id });
@@ -447,7 +423,6 @@ const createBooking = async (req, res, next) => {
         }
       }
 
-      // Xử lý lỗi trùng khóa E11000 do vi phạm compound unique index của Ticket
       const isDuplicateKey =
         err.code === 11000 ||
         (err.writeErrors && err.writeErrors.some((e) => e.code === 11000));
@@ -478,10 +453,6 @@ const createBooking = async (req, res, next) => {
   }
 };
 
-/**
- * Lấy danh sách vé đã đặt của người dùng hiện tại
- * GET /api/bookings/my-bookings
- */
 const getMyBookings = async (req, res, next) => {
   try {
     const bookings = await Booking.find({ userId: req.user._id })
@@ -504,10 +475,6 @@ const getMyBookings = async (req, res, next) => {
   }
 };
 
-/**
- * Lấy chi tiết đơn đặt vé theo ID
- * GET /api/bookings/:id
- */
 const getBookingById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -554,15 +521,10 @@ const getBookingById = async (req, res, next) => {
   }
 };
 
-/**
- * Hủy đơn đặt vé và giải phóng ghế (nhả ghế)
- * PATCH /api/bookings/:id/cancel
- */
 const cancelBooking = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // 1. Kiểm tra ID hợp lệ
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
@@ -570,7 +532,6 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    // 2. Tìm đơn đặt vé và populate showtimeId
     const booking = await Booking.findById(id).populate('showtimeId');
     if (!booking) {
       return res.status(404).json({
@@ -579,7 +540,6 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    // 3. Kiểm tra quyền sở hữu (chỉ chủ vé hoặc admin)
     if (
       booking.userId.toString() !== req.user._id.toString() &&
       req.user.role !== 'admin'
@@ -590,7 +550,6 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    // 4. Kiểm tra xem đơn đã bị hủy hoặc đã soát vé (checked-in) trước đó chưa
     if (booking.status === 'cancelled') {
       return res.status(400).json({
         success: false,
@@ -605,9 +564,7 @@ const cancelBooking = async (req, res, next) => {
       });
     }
 
-    // kiểm tra mốc 2 tiếng trước giờ chiếu đối với khách; admin được phép hủy hỗ trợ bất kỳ lúc nào
     if (req.user.role !== 'admin') {
-      // nếu đơn bị thiếu dữ liệu suất chiếu thì không thể đối chiếu giờ chiếu
       if (!booking.showtimeId || !booking.showtimeId.startTime) {
         return res.status(400).json({
           success: false,
@@ -615,12 +572,10 @@ const cancelBooking = async (req, res, next) => {
         });
       }
 
-      // quy đổi hiệu giữa giờ chiếu và hiện tại sang đơn vị giờ
       const startTime = new Date(booking.showtimeId.startTime).getTime();
       const now = Date.now();
       const diffHours = (startTime - now) / (1000 * 60 * 60);
 
-      // chặn hủy nếu còn dưới 2 tiếng trước giờ bắt đầu
       if (diffHours < 2) {
         return res.status(400).json({
           success: false,
@@ -629,17 +584,14 @@ const cancelBooking = async (req, res, next) => {
       }
     }
 
-    // 6. Cập nhật trạng thái booking sang cancelled
     booking.status = 'cancelled';
     await booking.save();
 
-    // 7. Cập nhật trạng thái tất cả vé thuộc đơn sang cancelled để giải phóng ghế
     await Ticket.updateMany(
       { bookingId: booking._id },
       { $set: { status: 'cancelled' } }
     );
 
-    // 7b. Hoàn lượt sử dụng coupon (nếu đơn có áp mã giảm giá)
     if (booking.couponCode) {
       await Coupon.findOneAndUpdate(
         { code: booking.couponCode, usedCount: { $gt: 0 } },
@@ -647,7 +599,6 @@ const cancelBooking = async (req, res, next) => {
       );
     }
 
-    // 7c. Hoàn lại pointsUsed và thu hồi pointsEarned bằng atomic $inc (ghi log refund)
     const pointsUsed = Number(booking.pointsUsed) || 0;
     const pointsEarned = Number(booking.pointsEarned) || 0;
 
@@ -692,7 +643,6 @@ const cancelBooking = async (req, res, next) => {
       }
     }
 
-    // 8. Lấy dữ liệu cập nhật đầy đủ để trả về client
     const updatedBooking = await Booking.findById(booking._id)
       .populate({
         path: 'showtimeId',
@@ -713,10 +663,6 @@ const cancelBooking = async (req, res, next) => {
   }
 };
 
-/**
- * Lấy danh sách toàn bộ đơn đặt vé (chỉ Admin)
- * GET /api/bookings
- */
 const ALLOWED_BOOKING_STATUSES = new Set(['pending', 'confirmed', 'checked-in', 'cancelled']);
 const ALLOWED_BOOKING_SORTS = new Set(['createdAt', 'status', 'totalPrice']);
 
@@ -774,46 +720,36 @@ const listBookings = async (req, res, next) => {
       filter.createdAt = range;
     }
 
-    // lọc theo suất chiếu nếu admin chọn dropdown suất chiếu
     if (req.query.showtimeId) {
       const showtimeIdParam = String(req.query.showtimeId).trim();
-      // kiểm tra id suất chiếu có đúng định dạng ObjectId không
       if (!mongoose.Types.ObjectId.isValid(showtimeIdParam)) {
         return res.status(400).json({
           success: false,
           message: 'ID suất chiếu lọc không hợp lệ',
         });
       }
-      // gắn điều kiện showtimeId vào bộ lọc MongoDB
       filter.showtimeId = showtimeIdParam;
     }
 
-    // tìm kiếm theo từ khóa: tên, email, số điện thoại khách hàng hoặc mã đơn đặt vé
     if (req.query.q && String(req.query.q).trim()) {
       const rawQuery = String(req.query.q).trim();
-      // bỏ dấu # ở đầu nếu admin nhập mã vé dạng #ABC123
       const normalizedCode = rawQuery.replace(/^#/, '').trim();
-      // escape các ký tự đặc biệt regex để tránh lỗi biểu thức chính quy
       const escapedQuery = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const escapedCode = normalizedCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-      // tìm trước danh sách user khớp tên, email hoặc số điện thoại (không phân biệt hoa thường)
       const userRegex = new RegExp(escapedQuery, 'i');
       const matchedUsers = await User.find({
         $or: [{ fullName: userRegex }, { email: userRegex }, { phone: userRegex }],
       }).select('_id');
       const matchedUserIds = matchedUsers.map((u) => u._id);
 
-      // gom các nhánh điều kiện $or giữa userId và _id đơn hàng
       const orConditions = [];
       if (matchedUserIds.length > 0) {
         orConditions.push({ userId: { $in: matchedUserIds } });
       }
-      // nếu nhập đủ 24 ký tự ObjectId thì khớp trực tiếp _id
       if (mongoose.Types.ObjectId.isValid(normalizedCode)) {
         orConditions.push({ _id: normalizedCode });
       } else if (escapedCode && /^[0-9a-fA-F]{4,24}$/.test(normalizedCode)) {
-        // nếu nhập 4-24 ký tự hex cuối (mã rút gọn #XXXXXX) thì khớp đuôi chuỗi _id
         orConditions.push({
           $expr: {
             $regexMatch: {
@@ -825,7 +761,6 @@ const listBookings = async (req, res, next) => {
         });
       }
 
-      // không có user hay mã vé nào khớp thì trả về mảng rỗng ngay, không cần query thêm
       if (orConditions.length === 0) {
         return res.status(200).json({
           success: true,
@@ -848,7 +783,6 @@ const listBookings = async (req, res, next) => {
 
     const [data, total] = await Promise.all([
       Booking.find(filter)
-        // lấy thêm số điện thoại để hiển thị trên bảng quản trị vé
         .populate('userId', 'fullName email phone')
         .populate({
           path: 'showtimeId',
@@ -879,11 +813,6 @@ const listBookings = async (req, res, next) => {
   }
 };
 
-/**
- * Soát vé tại quầy (Check-in Scanner)
- * PATCH /api/bookings/:id/check-in hoặc POST /api/bookings/check-in
- * Chỉ dành cho admin / nhân viên
- */
 const checkInBooking = async (req, res, next) => {
   try {
     const rawId = req.params.id || req.body.bookingId || req.body.code || req.body.ticketId;
@@ -923,7 +852,6 @@ const checkInBooking = async (req, res, next) => {
       });
     }
 
-    // 1. Kiểm tra vé đang chờ thanh toán (pending) hoặc đã bị hủy
     if (booking.status === 'pending') {
       return res.status(400).json({
         success: false,
@@ -952,7 +880,6 @@ const checkInBooking = async (req, res, next) => {
       });
     }
 
-    // 2. Quét lại vé cũ báo trùng (đã check-in trước đó)
     if (booking.status === 'checked-in') {
       return res.status(409).json({
         success: false,
@@ -970,7 +897,6 @@ const checkInBooking = async (req, res, next) => {
       });
     }
 
-    // 3. Kiểm tra vé sai suất chiếu (nếu nhân viên truyền showtimeId hiện tại của phòng)
     if (req.body.showtimeId && String(booking.showtimeId?._id) !== String(req.body.showtimeId)) {
       return res.status(400).json({
         success: false,
@@ -984,7 +910,6 @@ const checkInBooking = async (req, res, next) => {
       });
     }
 
-    // 4. Cập nhật trạng thái vé sang checked-in
     booking.status = 'checked-in';
     booking.checkedInAt = new Date();
     booking.checkedInBy = req.user._id;

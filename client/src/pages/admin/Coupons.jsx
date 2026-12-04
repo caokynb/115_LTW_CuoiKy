@@ -42,7 +42,6 @@ const formatDateDisplay = (value) => {
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
 
-// Trang quản trị danh sách mã giảm giá (voucher)
 export function AdminCoupons() {
   const toast = useToast();
   const [coupons, setCoupons] = useState([]);
@@ -231,7 +230,6 @@ export function AdminCoupons() {
         <Button onClick={openCreate}>+ Thêm voucher</Button>
       </div>
 
-      {/* Bộ lọc tìm kiếm và trạng thái */}
       <div className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card sm:grid-cols-3">
         <div className="sm:col-span-2">
           <FormField
@@ -390,7 +388,6 @@ export function AdminCoupons() {
         </div>
       )}
 
-      {/* Modal tạo / sửa voucher */}
       <Modal
         isOpen={formOpen}
         onClose={() => !saving && setFormOpen(false)}
@@ -526,7 +523,6 @@ export function AdminCoupons() {
         </form>
       </Modal>
 
-      {/* Modal xác nhận xóa */}
       <Modal
         isOpen={Boolean(couponToDelete)}
         onClose={() => !deleting && setCouponToDelete(null)}

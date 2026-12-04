@@ -1,4 +1,3 @@
-// danh sách combo bắp nước mẫu để seed vào DB
 module.exports = [
   {
     name: 'Combo Solo',

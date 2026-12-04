@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 
-// suy ra địa chỉ Socket.io server từ biến môi trường (hoặc cắt bỏ hậu tố /api của API URL)
 const resolveSocketUrl = () => {
   if (process.env.REACT_APP_SOCKET_URL) {
     return process.env.REACT_APP_SOCKET_URL;
@@ -10,7 +9,6 @@ const resolveSocketUrl = () => {
   return apiUrl.replace(/\/api\/?$/, '');
 };
 
-// hook kết nối Socket.io theo dõi và phát trạng thái giữ ghế thời gian thực cho một suất chiếu
 export function useSocketSeats(showtimeId) {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('cinema_token') : null;
   const socketRef = useRef(null);
@@ -20,7 +18,6 @@ export function useSocketSeats(showtimeId) {
   const [rejectedSeat, setRejectedSeat] = useState(null);
   const clearRejectedSeat = useCallback(() => setRejectedSeat(null), []);
 
-  // mở kết nối socket khi vào trang suất chiếu và dọn sạch khi rời trang
   useEffect(() => {
     if (!showtimeId) return undefined;
 
@@ -31,19 +28,16 @@ export function useSocketSeats(showtimeId) {
     });
     socketRef.current = socket;
 
-    // khi kết nối thành công thì lưu socket.id và tham gia đúng phòng suất chiếu
     const handleConnect = () => {
       setConnected(true);
       setSocketId(socket.id || null);
       socket.emit('showtime:join', { showtimeId });
     };
 
-    // đánh dấu mất kết nối khi socket bị ngắt
     const handleDisconnect = () => {
       setConnected(false);
     };
 
-    // cập nhật danh sách ghế đang được giữ nếu sự kiện khớp đúng suất chiếu hiện tại
     const handleSeatHolds = (payload) => {
       if (!payload || String(payload.showtimeId) !== String(showtimeId)) return;
       setHolds(Array.isArray(payload.holds) ? payload.holds : []);
@@ -58,12 +52,10 @@ export function useSocketSeats(showtimeId) {
     socket.on('seat:holds', handleSeatHolds);
     socket.on('seat:hold-rejected', handleHoldRejected);
 
-    // trường hợp socket đã sẵn sàng ngay khi mount thì chủ động join phòng luôn
     if (socket.connected) {
       handleConnect();
     }
 
-    // khi đổi suất hoặc rời trang: rời phòng, gỡ listener và ngắt kết nối để server nhả ghế ngay
     return () => {
       socket.emit('showtime:leave', { showtimeId });
       socket.off('connect', handleConnect);
@@ -78,7 +70,6 @@ export function useSocketSeats(showtimeId) {
     };
   }, [showtimeId, token]);
 
-  // phát sự kiện giữ hoặc bỏ giữ một ghế lên server
   const emitSeatHold = useCallback(
     (seat, action = 'hold') => {
       if (!socketRef.current || !showtimeId || !seat) return;
@@ -92,7 +83,6 @@ export function useSocketSeats(showtimeId) {
     [showtimeId]
   );
 
-  // tách danh sách ghế người khác đang giữ khỏi ghế của chính mình để tô màu vàng khóa chọn
   const heldByOthers = useMemo(
     () => holds.filter((h) => !socketId || h.socketId !== socketId),
     [holds, socketId]

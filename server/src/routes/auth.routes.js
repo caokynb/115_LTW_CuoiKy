@@ -6,9 +6,6 @@ const AppError = require('../utils/AppError');
 
 const router = express.Router();
 
-/**
- * Middleware kiểm tra kết quả validation của express-validator
- */
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -18,7 +15,6 @@ const validate = (req, res, next) => {
   next();
 };
 
-// Validation rules cho POST /api/auth/register
 const registerValidation = [
   body('fullName')
     .trim()
@@ -46,7 +42,6 @@ const registerValidation = [
   validate,
 ];
 
-// Validation rules cho POST /api/auth/login
 const loginValidation = [
   body('email')
     .trim()
@@ -61,7 +56,6 @@ const loginValidation = [
   validate,
 ];
 
-// Định nghĩa các route xác thực
 router.post('/register', registerValidation, authController.register);
 router.post('/login', loginValidation, authController.login);
 router.post('/forgot-password', [body('email').trim().isEmail().withMessage('Email không đúng định dạng'), validate], authController.forgotPassword);

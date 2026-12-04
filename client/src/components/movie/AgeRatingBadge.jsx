@@ -2,7 +2,6 @@ import React from 'react';
 
 export const AGE_RATINGS = ['P', 'K', 'T13', 'T16', 'T18', 'C'];
 
-// thông tin mô tả và màu sắc từng nhãn phân loại độ tuổi theo chuẩn rạp Việt Nam
 export const AGE_RATING_META = {
   P: {
     label: 'P',
@@ -48,10 +47,9 @@ export const AGE_RATING_META = {
   },
 };
 
-// badge hiển thị nhãn phân loại độ tuổi trên poster hoặc chi tiết phim
 export function AgeRatingBadge({
-  rating = 'P', // mã nhãn tuổi: P, K, T13, T16, T18, C
-  showDescription = false, // hiện thêm tên mô tả đầy đủ cạnh badge
+  rating = 'P',
+  showDescription = false,
   className = '',
 }) {
   const normalized = AGE_RATING_META[rating] ? rating : 'P';

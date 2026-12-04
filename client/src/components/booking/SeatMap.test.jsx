@@ -118,7 +118,7 @@ describe('Seat Map Component Suite', () => {
       expect(rowContainer).toBeInTheDocument();
 
       const rowLabels = screen.getAllByText('A');
-      expect(rowLabels).toHaveLength(2); // Left and right indicators
+      expect(rowLabels).toHaveLength(2);
 
       expect(screen.getByTestId('seat-A-1')).toBeInTheDocument();
       expect(screen.getByTestId('seat-A-2')).toBeInTheDocument();
@@ -153,32 +153,25 @@ describe('Seat Map Component Suite', () => {
         />
       );
 
-      // Screen indicator
       expect(screen.getByTestId('screen-indicator')).toBeInTheDocument();
       expect(screen.getByText(/Màn hình/i)).toBeInTheDocument();
 
-      // Legend
       expect(screen.getByTestId('seat-legend')).toBeInTheDocument();
 
-      // Total rows rendered: 3 rows (A, B, C)
       expect(screen.getByTestId('seat-row-A')).toBeInTheDocument();
       expect(screen.getByTestId('seat-row-B')).toBeInTheDocument();
       expect(screen.getByTestId('seat-row-C')).toBeInTheDocument();
 
-      // Row A seat 1 should be sold
       const seatA1 = screen.getByTestId('seat-A-1');
       expect(seatA1).toBeDisabled();
       expect(seatA1).toHaveAttribute('data-seat-status', 'sold');
 
-      // Row B is VIP row (index 2)
       const seatB1 = screen.getByTestId('seat-B-1');
       expect(seatB1).toHaveAttribute('data-seat-type', 'vip');
 
-      // Row B seat 2 should be selected
       const seatB2 = screen.getByTestId('seat-B-2');
       expect(seatB2).toHaveAttribute('data-seat-status', 'selected');
 
-      // Row C should be standard
       const seatC1 = screen.getByTestId('seat-C-1');
       expect(seatC1).toHaveAttribute('data-seat-type', 'standard');
       expect(seatC1).toHaveAttribute('data-seat-status', 'available');
@@ -270,12 +263,10 @@ describe('Seat Map Component Suite', () => {
       expect(seatA1).toHaveAttribute('data-seat-status', 'available');
       expect(seatA1.className).not.toContain('bg-brand-600');
 
-      // Click to select
       fireEvent.click(seatA1);
       expect(seatA1).toHaveAttribute('data-seat-status', 'selected');
       expect(seatA1.className).toContain('bg-brand-600');
 
-      // Click again to deselect
       fireEvent.click(seatA1);
       expect(seatA1).toHaveAttribute('data-seat-status', 'available');
       expect(seatA1.className).not.toContain('bg-brand-600');
@@ -297,13 +288,11 @@ describe('Seat Map Component Suite', () => {
       const standardSeat = screen.getByTestId('seat-A-1');
       const vipSeat = screen.getByTestId('seat-B-1');
 
-      // Visual differences
       expect(standardSeat).toHaveAttribute('data-seat-type', 'standard');
       expect(vipSeat).toHaveAttribute('data-seat-type', 'vip');
       expect(standardSeat.className).not.toContain('amber');
       expect(vipSeat.className).toContain('amber');
 
-      // Price differences passed to onSeatClick
       fireEvent.click(standardSeat);
       expect(handleSeatClick).toHaveBeenLastCalledWith(
         expect.objectContaining({ seatType: 'standard', price: 80000 })

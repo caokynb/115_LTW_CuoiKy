@@ -1,4 +1,3 @@
-// danh sách mã giảm giá mẫu để seed vào DB
 module.exports = [
   {
     code: 'CINE10',

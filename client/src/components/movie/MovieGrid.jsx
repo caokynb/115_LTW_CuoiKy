@@ -2,7 +2,6 @@ import React from 'react';
 import MovieCard from './MovieCard';
 import { EmptyState, MovieCardSkeleton } from '../ui';
 
-// Component lưới hiển thị danh sách các thẻ phim phủ đều mọi độ phân giải
 export function MovieGrid({
   movies = [],
   loading = false,

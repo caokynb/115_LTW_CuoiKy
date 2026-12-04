@@ -3,10 +3,6 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Spinner } from '../components/ui';
 
-/**
- * Route bảo vệ dành riêng cho vai trò admin.
- * Chưa đăng nhập -> /login; không phải admin -> /forbidden.
- */
 export function AdminRoute({ children }) {
   const { isAuthenticated, isAdmin, loading } = useAuth();
   const location = useLocation();

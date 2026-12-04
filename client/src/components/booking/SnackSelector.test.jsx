@@ -29,7 +29,6 @@ describe('SnackSelector Component (A16)', () => {
     expect(screen.getByText('Combo Solo')).toBeInTheDocument();
     expect(screen.getByText('Combo Couple')).toBeInTheDocument();
 
-    // tăng số lượng Combo Solo lên 1
     fireEvent.click(screen.getByRole('button', { name: 'Tăng số lượng Combo Solo' }));
     expect(handleChange).toHaveBeenCalledWith([
       {
@@ -40,7 +39,6 @@ describe('SnackSelector Component (A16)', () => {
       },
     ]);
 
-    // render lại với số lượng = 1 rồi giảm về 0
     rerender(
       <SnackSelector
         snacks={sampleSnacks}

@@ -4,7 +4,6 @@ const AppError = require('../utils/AppError');
 
 const ALLOWED_CATEGORIES = ['combo', 'popcorn', 'drink'];
 
-// kiểm tra dữ liệu đầu vào khi tạo/sửa combo bắp nước
 const validateSnackPayload = (body = {}, isUpdate = false) => {
   const { name, price, category } = body;
 
@@ -28,7 +27,6 @@ const validateSnackPayload = (body = {}, isUpdate = false) => {
   return null;
 };
 
-// lấy danh sách bắp nước (khách chỉ xem món đang bán, admin truyền all=true để xem hết)
 const getSnacks = async (req, res, next) => {
   try {
     const filter = req.query.all === 'true' ? {} : { isAvailable: true };
@@ -42,7 +40,6 @@ const getSnacks = async (req, res, next) => {
   }
 };
 
-// lấy chi tiết một món bắp nước theo id
 const getSnackById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -64,7 +61,6 @@ const getSnackById = async (req, res, next) => {
   }
 };
 
-// admin tạo mới combo bắp nước
 const createSnack = async (req, res, next) => {
   try {
     const validationError = validateSnackPayload(req.body, false);
@@ -95,7 +91,6 @@ const createSnack = async (req, res, next) => {
   }
 };
 
-// admin cập nhật thông tin combo bắp nước
 const updateSnack = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -137,7 +132,6 @@ const updateSnack = async (req, res, next) => {
   }
 };
 
-// admin xóa combo bắp nước
 const deleteSnack = async (req, res, next) => {
   try {
     const { id } = req.params;

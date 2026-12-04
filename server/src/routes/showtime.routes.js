@@ -10,7 +10,6 @@ const { verifyToken, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Khách và thành viên được xem lịch chiếu; thao tác quản lý chỉ dành cho admin.
 router.get('/', getShowtimes);
 router.get('/:id', getShowtimeById);
 router.post('/', verifyToken, requireRole('admin'), createShowtime);

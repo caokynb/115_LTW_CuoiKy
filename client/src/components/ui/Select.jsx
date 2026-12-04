@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-// component dropdown Select tùy chỉnh thay thế select mặc định để đồng bộ theme Cinema Dark
 export function Select({
   id,
   value = '',
@@ -19,7 +18,6 @@ export function Select({
   const triggerRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  // chuẩn hóa danh sách options về dạng { value, label } kể cả khi truyền mảng string
   const normalizedOptions = useMemo(
     () =>
       options.map((opt) =>
@@ -32,7 +30,6 @@ export function Select({
   const selectedOption = selectedIndex >= 0 ? normalizedOptions[selectedIndex] : null;
   const [activeIndex, setActiveIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
 
-  // tự đóng menu khi người dùng bấm ra ngoài vùng select
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -46,14 +43,12 @@ export function Select({
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [isOpen]);
 
-  // đồng bộ vị trí highlight về mục đang chọn mỗi lần mở dropdown
   useEffect(() => {
     if (isOpen) {
       setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
     }
   }, [isOpen, selectedIndex]);
 
-  // xác nhận lựa chọn mới, đóng danh sách và trả focus về nút mở
   const handleSelectOption = (option) => {
     if (!option) return;
     onChange?.(option.value);
@@ -61,7 +56,6 @@ export function Select({
     triggerRef.current?.focus();
   };
 
-  // hỗ trợ điều hướng danh sách bằng bàn phím (mũi tên lên/xuống, Home, End, Esc, Enter)
   const handleTriggerKeyDown = (event) => {
     if (disabled) return;
 
@@ -97,7 +91,6 @@ export function Select({
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
-      {/* nút kích hoạt dropdown với chuẩn ARIA combobox */}
       <button
         ref={triggerRef}
         id={id}
@@ -127,7 +120,6 @@ export function Select({
         </svg>
       </button>
 
-      {/* danh sách tùy chọn thả xuống khi dropdown đang mở */}
       {isOpen && (
         <div
           id={listboxId}

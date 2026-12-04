@@ -31,10 +31,6 @@ const calculateTier = (points) => {
   };
 };
 
-/**
- * Lấy thông tin điểm thưởng, hạng thành viên và lịch sử biến động điểm
- * GET /api/loyalty/me
- */
 const getMyLoyalty = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id).select('fullName email phone rewardPoints');

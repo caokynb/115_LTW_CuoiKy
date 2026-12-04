@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 
-/**
- * Custom hook đồng bộ state với localStorage và lắng nghe thay đổi giữa các tab.
- */
 export function useLocalStorage(key, initialValue) {
   const readValue = useCallback(() => {
     if (typeof window === 'undefined') {
@@ -16,7 +13,6 @@ export function useLocalStorage(key, initialValue) {
       }
       return JSON.parse(item);
     } catch (error) {
-      // Hỗ trợ đọc chuỗi thuần nếu giá trị cũ không phải JSON
       const raw = window.localStorage.getItem(key);
       return raw !== null ? raw : initialValue;
     }

@@ -6,7 +6,6 @@ const dns = require('node:dns');
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 } catch (e) {
-  // Ignore if DNS override is not permitted
 }
 
 const dotenv = require('dotenv');
@@ -158,7 +157,6 @@ describe('VietQR Payment Gateway API (K16)', () => {
     createdPaymentIds.push(payment._id);
     createdBookingIds.push(booking._id);
 
-    // Giả lập phiên thanh toán đã quá hạn 10 phút
     await Payment.findByIdAndUpdate(payment._id, {
       $set: { expiresAt: new Date(Date.now() - 60 * 1000) },
     });
@@ -171,7 +169,6 @@ describe('VietQR Payment Gateway API (K16)', () => {
     assert.strictEqual(statusBody.data.payment.status, 'expired');
     assert.strictEqual(statusBody.data.booking.status, 'cancelled');
 
-    // Ghế B2 đã được giải phóng nên có thể tạo đơn mới
     const retryRes = await fetch(`${baseUrl}/api/payments/create`, {
       method: 'POST',
       headers: {

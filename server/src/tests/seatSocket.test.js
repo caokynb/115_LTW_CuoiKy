@@ -88,7 +88,6 @@ describe('Socket.io Real-time Seat Lock (K17)', () => {
       assert.ok(elapsed < 500, `Expected sync < 500ms, got ${elapsed}ms`);
       assert.strictEqual(holdPayload.holds.length, 1);
 
-      // Ngắt kết nối clientA -> clientB nhận seat:holds rỗng
       const releasePromise = waitForEvent(
         clientB,
         'seat:holds',

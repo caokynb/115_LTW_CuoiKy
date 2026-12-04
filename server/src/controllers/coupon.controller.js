@@ -3,7 +3,6 @@ const Coupon = require('../models/Coupon');
 const AppError = require('../utils/AppError');
 const Booking = require('../models/Booking');
 
-// chuẩn hóa và kiểm tra dữ liệu đầu vào khi tạo hoặc cập nhật voucher
 const parseCouponPayload = (body = {}, { isUpdate = false } = {}) => {
   const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
   if (!code) {
@@ -76,7 +75,6 @@ const parseCouponPayload = (body = {}, { isUpdate = false } = {}) => {
   };
 };
 
-// kiểm tra điều kiện mã giảm giá và tính số tiền được giảm
 const evaluateCoupon = async (rawCode, orderAmount, userId = null) => {
   const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
   if (!code) {
@@ -116,7 +114,6 @@ const evaluateCoupon = async (rawCode, orderAmount, userId = null) => {
     );
   }
 
-  // tính số tiền giảm dựa trên loại percent hoặc fixed
   let discountAmount = 0;
   if (coupon.discountType === 'percent') {
     discountAmount = Math.round((amount * coupon.discountValue) / 100);
@@ -127,14 +124,12 @@ const evaluateCoupon = async (rawCode, orderAmount, userId = null) => {
     discountAmount = coupon.discountValue;
   }
 
-  // không để tiền giảm vượt quá tổng tiền đơn hàng
   discountAmount = Math.max(0, Math.min(discountAmount, amount));
   const finalAmount = Math.max(0, amount - discountAmount);
 
   return { coupon, discountAmount, finalAmount };
 };
 
-// API kiểm tra mã giảm giá: POST /api/coupons/validate
 const validateCoupon = async (req, res, next) => {
   try {
     const { code, orderAmount } = req.body || {};
@@ -175,7 +170,6 @@ const getAvailableCoupons = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// Lấy danh sách mã giảm giá cho Admin: GET /api/coupons
 const getAllCoupons = async (req, res, next) => {
   try {
     const { search = '', status = 'all' } = req.query;
@@ -206,7 +200,6 @@ const getAllCoupons = async (req, res, next) => {
   }
 };
 
-// Tạo mã giảm giá mới: POST /api/coupons
 const createCoupon = async (req, res, next) => {
   try {
     const payload = parseCouponPayload(req.body, { isUpdate: false });
@@ -226,7 +219,6 @@ const createCoupon = async (req, res, next) => {
   }
 };
 
-// Cập nhật thông tin mã giảm giá: PUT /api/coupons/:id
 const updateCoupon = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -260,7 +252,6 @@ const updateCoupon = async (req, res, next) => {
   }
 };
 
-// Khóa / mở khóa nhanh trạng thái mã giảm giá: PATCH /api/coupons/:id/toggle
 const toggleCouponStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -286,7 +277,6 @@ const toggleCouponStatus = async (req, res, next) => {
   }
 };
 
-// Xóa mã giảm giá: DELETE /api/coupons/:id
 const deleteCoupon = async (req, res, next) => {
   try {
     const { id } = req.params;

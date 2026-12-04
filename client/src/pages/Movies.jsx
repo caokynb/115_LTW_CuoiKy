@@ -11,10 +11,8 @@ import {
 import { Pagination, Button } from '../components/ui';
 
 export function Movies() {
-  // lấy và cập nhật query params trên URL để khi f5 lại trang vẫn giữ đúng bộ lọc
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // lấy các bộ lọc từ URL
   const rawStatus = searchParams.get('status');
   const currentTab =
     rawStatus === 'coming_soon' || rawStatus === 'ended' ? rawStatus : 'now_showing';
@@ -26,16 +24,13 @@ export function Movies() {
   const currentAudio = searchParams.get('audio') || '';
   const currentAge = searchParams.get('ageRating') || '';
 
-  // lưu từ khóa gõ vào ô tìm kiếm và debounce 400ms để không spam API liên tục khi đang gõ
   const [searchInput, setSearchInput] = useState(currentQ);
   const debouncedSearch = useDebounce(searchInput, 400);
 
-  // đồng bộ lại ô nhập nếu query trên URL thay đổi (như bấm back/forward)
   useEffect(() => {
     setSearchInput(currentQ);
   }, [currentQ]);
 
-  // sau 400ms ngừng gõ thì mới đẩy từ khóa lên URL
   useEffect(() => {
     const trimmed = debouncedSearch.trim();
     if (trimmed !== currentQ) {
@@ -50,7 +45,6 @@ export function Movies() {
     }
   }, [debouncedSearch, currentQ, searchParams, setSearchParams]);
 
-  // gom tham số gọi API danh sách phim
   const fetchParams = useMemo(() => {
     const params = {
       status: currentTab,
@@ -66,12 +60,10 @@ export function Movies() {
     return params;
   }, [currentTab, currentPage, currentQ, currentGenre, currentDate, currentFormat, currentAudio, currentAge]);
 
-  // gọi API /movies bằng hook useFetch dùng chung của dự án
   const { data, loading, error, refetch } = useFetch('/movies', {
     params: fetchParams,
   });
 
-  // gọi API lấy danh sách thể loại kèm số lượng phim để đổ vào bộ lọc
   const { data: genresResponse } = useFetch('/movies/genres');
   const dynamicGenres = useMemo(() => {
     const raw = genresResponse?.data;
@@ -80,12 +72,10 @@ export function Movies() {
     return valid.length > 0 ? valid : undefined;
   }, [genresResponse]);
 
-  // danh sách phim trả về từ backend
   const movies = data?.data || [];
   const total = data?.total || 0;
   const pages = data?.pages || 1;
 
-  // cờ kiểm tra xem người dùng có đang áp dụng bộ lọc nào không
   const hasActiveFilters = Boolean(currentQ || currentGenre || currentDate || currentFormat || currentAudio || currentAge);
 
   const setFilterParam = (name, value) => {
@@ -95,7 +85,6 @@ export function Movies() {
     setSearchParams(nextParams);
   };
 
-  // đổi tab Đang chiếu / Sắp chiếu thì reset về trang 1
   const handleTabChange = (tabName) => {
     if (tabName === currentTab) return;
     const nextParams = new URLSearchParams(searchParams);
@@ -104,7 +93,6 @@ export function Movies() {
     setSearchParams(nextParams);
   };
 
-  // chọn thể loại thì lưu lên URL và về trang 1
   const handleGenreChange = (newGenre) => {
     const nextParams = new URLSearchParams(searchParams);
     if (newGenre) {
@@ -116,7 +104,6 @@ export function Movies() {
     setSearchParams(nextParams);
   };
 
-  // chọn ngày chiếu thì lưu lên URL và về trang 1
   const handleDateChange = (newDate) => {
     const nextParams = new URLSearchParams(searchParams);
     if (newDate) {
@@ -128,7 +115,6 @@ export function Movies() {
     setSearchParams(nextParams);
   };
 
-  // xóa hết bộ lọc tìm kiếm
   const handleClearAllFilters = () => {
     setSearchInput('');
     const nextParams = new URLSearchParams();
@@ -137,7 +123,6 @@ export function Movies() {
     setSearchParams(nextParams);
   };
 
-  // chuyển trang thì cuộn nhẹ lên đầu lưới phim
   const handlePageChange = (newPage) => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('page', newPage.toString());
@@ -147,7 +132,6 @@ export function Movies() {
 
   return (
     <div className="w-full py-2">
-      {/* Tiêu đề trang và phần chuyển tab */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
@@ -158,7 +142,6 @@ export function Movies() {
           </p>
         </div>
 
-        {/* Thanh chọn 3 tab: Đang chiếu / Sắp chiếu / Đã chiếu */}
         <div className="inline-flex w-full rounded-xl bg-slate-200/80 p-1 dark:bg-slate-800 sm:w-auto">
           <button
             type="button"
@@ -198,30 +181,25 @@ export function Movies() {
         </div>
       </div>
 
-      {/* Thanh bộ lọc: Tìm kiếm theo tên + Lọc thể loại + Lọc ngày chiếu */}
       <div className="mb-6 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/40">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {/* ô tìm kiếm có debounce */}
           <SearchBar
             value={searchInput}
             onChange={setSearchInput}
             placeholder="Tìm kiếm phim theo tên..."
           />
 
-          {/* chọn thể loại */}
           <GenreFilter
             selectedGenre={currentGenre}
             onSelectGenre={handleGenreChange}
             genres={dynamicGenres}
           />
 
-          {/* chọn ngày chiếu */}
           <DateFilter
             selectedDate={currentDate}
             onSelectDate={handleDateChange}
           />
 
-          {/* nút xóa lọc nhanh khi đang lọc */}
           {hasActiveFilters && (
             <button
               type="button"
@@ -253,7 +231,6 @@ export function Movies() {
           </label>
         </div>
 
-        {/* danh sách các bộ lọc đang áp dụng */}
         {hasActiveFilters && (
           <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
             <span>Đang lọc:</span>
@@ -276,14 +253,12 @@ export function Movies() {
         )}
       </div>
 
-      {/* Hiển thị số lượng phim tìm thấy */}
       {!loading && !error && (
         <div className="mb-4 text-xs font-medium text-slate-500 dark:text-slate-400">
           Hiển thị {movies.length} / tổng số {total} bộ phim
         </div>
       )}
 
-      {/* Xử lý trường hợp lỗi mạng hoặc server die */}
       {error && (
         <div
           role="alert"
@@ -300,7 +275,6 @@ export function Movies() {
         </div>
       )}
 
-      {/* Lưới phim: tự hiển thị skeleton khi đang loading hoặc thông báo rỗng */}
       {!error && (
         <MovieGrid
           movies={movies}
@@ -327,7 +301,6 @@ export function Movies() {
         />
       )}
 
-      {/* Thanh phân trang ở phía dưới khi có nhiều hơn 1 trang */}
       {!loading && pages > 1 && (
         <div className="mt-10 flex justify-center">
           <Pagination

@@ -7,7 +7,6 @@ import { GenreTag, SearchBar, AgeRatingBadge } from '../../components/movie';
 
 const PAGE_SIZE = 8;
 
-// format ngày khởi chiếu sang dạng ngày/tháng/năm của Việt Nam
 const formatDate = (value) => {
   if (!value) return '—';
   const date = new Date(value);
@@ -19,32 +18,26 @@ const formatDate = (value) => {
   });
 };
 
-// trang quản lý danh sách phim dành cho admin
 export function AdminMovies() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  // state lưu danh sách phim và thông tin phân trang từ server
   const [movies, setMovies] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
 
-  // state tìm kiếm và lọc trạng thái phim
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 400);
   const [statusFilter, setStatusFilter] = useState('');
 
-  // state loading, lỗi và trigger tải lại bảng sau khi xóa
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // state cho modal xác nhận xóa phim
   const [movieToDelete, setMovieToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // khi từ khóa tìm kiếm hoặc trạng thái thay đổi thì quay về trang 1
   const handleSearchChange = (value) => {
     setSearchInput(value);
     setPage(1);
@@ -55,7 +48,6 @@ export function AdminMovies() {
     setPage(1);
   };
 
-  // gọi API lấy danh sách phim theo trang và từ khóa hiện tại
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -93,7 +85,6 @@ export function AdminMovies() {
     return () => controller.abort();
   }, [page, debouncedSearch, statusFilter, refreshKey]);
 
-  // xác nhận xóa phim qua API
   const handleDeleteMovie = async () => {
     if (!movieToDelete) return;
     setDeleting(true);
@@ -102,7 +93,6 @@ export function AdminMovies() {
       toast.success(`Đã xóa phim "${movieToDelete.title}".`);
       setMovieToDelete(null);
 
-      // nếu vừa xóa phần tử cuối cùng của trang hiện tại thì lùi 1 trang
       if (movies.length === 1 && page > 1) {
         setPage((prev) => prev - 1);
       } else {
@@ -115,7 +105,6 @@ export function AdminMovies() {
     }
   };
 
-  // xóa nhanh các bộ lọc đang nhập
   const handleClearFilters = () => {
     setSearchInput('');
     setStatusFilter('');
@@ -124,7 +113,6 @@ export function AdminMovies() {
 
   return (
     <section className="space-y-5">
-      {/* tiêu đề trang và nút thêm phim mới */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-brand-600 dark:text-brand-300">Quản trị</p>
@@ -136,7 +124,6 @@ export function AdminMovies() {
         <Button onClick={() => navigate('/admin/movies/new')}>Thêm phim</Button>
       </div>
 
-      {/* thanh tìm kiếm theo tên và lọc trạng thái */}
       <div className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card sm:flex-row sm:items-center">
         <SearchBar
           value={searchInput}
@@ -165,7 +152,6 @@ export function AdminMovies() {
         )}
       </div>
 
-      {/* thông báo lỗi nếu gọi API thất bại */}
       {loadError && (
         <div
           role="alert"
@@ -178,7 +164,6 @@ export function AdminMovies() {
         </div>
       )}
 
-      {/* bảng danh sách phim */}
       <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-cinema-borderSubtle dark:bg-cinema-card">
         {loading ? (
           <TableSkeleton rows={5} columns={5} />
@@ -294,12 +279,10 @@ export function AdminMovies() {
         )}
       </div>
 
-      {/* thanh phân trang gọi server khi chuyển trang */}
       {!loading && pages > 1 && (
         <Pagination page={page} pages={pages} onPageChange={setPage} />
       )}
 
-      {/* modal xác nhận trước khi xóa phim */}
       <Modal
         isOpen={Boolean(movieToDelete)}
         onClose={() => !deleting && setMovieToDelete(null)}

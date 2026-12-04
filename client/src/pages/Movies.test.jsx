@@ -45,7 +45,6 @@ describe('Movies Page Search & Filter Integration', () => {
       </MemoryRouter>
     );
 
-    // Verify useFetch was called with the URL params
     expect(useFetchModule.useFetch).toHaveBeenCalledWith(
       '/movies',
       expect.objectContaining({
@@ -61,16 +60,13 @@ describe('Movies Page Search & Filter Integration', () => {
     );
     expect(useFetchModule.useFetch).toHaveBeenCalledWith('/movies/genres');
 
-    // Verify search input has initial value
     const searchInput = screen.getByRole('textbox', { name: /tìm kiếm phim/i });
     expect(searchInput.value).toBe('Avatar');
 
-    // Verify active filter tags are rendered
     expect(screen.getByText(/Từ khóa: "Avatar"/i)).toBeInTheDocument();
     expect(screen.getByText(/Thể loại: Khoa học viễn tưởng/i)).toBeInTheDocument();
     expect(screen.getByText(/Ngày: 2026-11-25/i)).toBeInTheDocument();
 
-    // Verify reset filters button is visible
     expect(screen.getByRole('button', { name: /^xóa bộ lọc$/i })).toBeInTheDocument();
   });
 
@@ -90,11 +86,9 @@ describe('Movies Page Search & Filter Integration', () => {
 
     const searchInput = screen.getByRole('textbox', { name: /tìm kiếm phim/i });
 
-    // User types 'Oppenheimer'
     fireEvent.change(searchInput, { target: { value: 'Oppenheimer' } });
     expect(searchInput.value).toBe('Oppenheimer');
 
-    // Before 400ms, useFetch has not been called with q='Oppenheimer'
     act(() => {
       jest.advanceTimersByTime(200);
     });
@@ -105,12 +99,10 @@ describe('Movies Page Search & Filter Integration', () => {
     );
     expect(hasCalledWithNewQ).toBe(false);
 
-    // Advance past 400ms
     act(() => {
       jest.advanceTimersByTime(250);
     });
 
-    // After 400ms debounce, useFetch should receive q='Oppenheimer'
     expect(useFetchModule.useFetch).toHaveBeenCalledWith(
       '/movies',
       expect.objectContaining({

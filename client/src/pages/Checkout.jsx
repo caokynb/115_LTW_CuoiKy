@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import api, { getErrorMessage } from '../api/axios';
 import { Button, EmptyState, Spinner, useToast } from '../components/ui';
 
-// chuyển đổi số giây còn lại sang chuỗi đếm ngược MM:SS
 const formatCountdown = (seconds) => {
   const safe = Math.max(0, Number(seconds) || 0);
   const mins = Math.floor(safe / 60);
@@ -11,16 +10,13 @@ const formatCountdown = (seconds) => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
-// định dạng tiền tệ sang VND
 const formatPrice = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
 
-// trang thanh toán trực tuyến VietQR kèm giữ chỗ 10 phút
 export function Checkout() {
   const { paymentId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
 
-  // state lưu thông tin thanh toán, booking, danh sách vé và thời gian giữ chỗ còn lại
   const [payment, setPayment] = useState(null);
   const [booking, setBooking] = useState(null);
   const [tickets, setTickets] = useState([]);
@@ -32,12 +28,10 @@ export function Checkout() {
 
   const paymentStatus = payment?.status;
 
-  // reset lỗi tải ảnh QR mỗi khi đổi mã thanh toán
   useEffect(() => {
     setQrLoadError(false);
   }, [payment?.qrUrl]);
 
-  // gọi API lấy trạng thái mới nhất của phiên thanh toán
   const fetchPaymentStatus = useCallback(async () => {
     if (!paymentId) return;
     try {
@@ -49,7 +43,6 @@ export function Checkout() {
       setRemainingSeconds(Number(payload.remainingSeconds) || 0);
       setError('');
 
-      // nếu giao dịch đã được xác nhận paid thì chuyển thẳng sang trang chi tiết vé
       if (payload.payment?.status === 'paid' && payload.booking?._id) {
         toast.success('Thanh toán thành công! Đang chuyển tới vé của bạn...');
         navigate(`/bookings/${payload.booking._id}`, { replace: true });
@@ -61,22 +54,18 @@ export function Checkout() {
     }
   }, [paymentId, navigate, toast]);
 
-  // nạp thông tin giao dịch lần đầu khi mở trang
   useEffect(() => {
     fetchPaymentStatus();
   }, [fetchPaymentStatus]);
 
-  // tự động polling trạng thái mỗi 3 giây khi đơn vẫn đang chờ thanh toán
   useEffect(() => {
     if (paymentStatus !== 'pending') return undefined;
     const pollId = setInterval(() => {
       fetchPaymentStatus();
     }, 3000);
-    // dọn interval khi rời trang hoặc trạng thái không còn pending
     return () => clearInterval(pollId);
   }, [paymentStatus, fetchPaymentStatus]);
 
-  // đếm ngược từng giây trên giao diện và đồng bộ lại server khi hết giờ
   useEffect(() => {
     if (paymentStatus !== 'pending') return undefined;
     const timerId = setInterval(() => {
@@ -91,7 +80,6 @@ export function Checkout() {
     return () => clearInterval(timerId);
   }, [paymentStatus, fetchPaymentStatus]);
 
-  // gửi tín hiệu webhook demo để xác nhận thanh toán thành công ngay trên giao diện kiểm thử
   const handleSimulateWebhook = async () => {
     if (!payment || actionLoading) return;
     setActionLoading(true);
@@ -116,7 +104,6 @@ export function Checkout() {
     }
   };
 
-  // hủy phiên thanh toán hiện tại và trả ghế về trạng thái trống
   const handleCancelPayment = async () => {
     if (!payment || actionLoading) return;
     setActionLoading(true);
@@ -131,7 +118,6 @@ export function Checkout() {
     }
   };
 
-  // hiển thị spinner trong lúc tải dữ liệu phiên thanh toán ban đầu
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
@@ -140,7 +126,6 @@ export function Checkout() {
     );
   }
 
-  // hiển thị trạng thái rỗng nếu id giao dịch không tồn tại hoặc không có quyền xem
   if (error || !payment) {
     return (
       <div className="mx-auto max-w-lg px-4 py-12">
@@ -157,7 +142,6 @@ export function Checkout() {
     );
   }
 
-  // tách các thông tin cần hiển thị cho đơn hàng và trạng thái hết hạn/hủy
   const isExpiredOrCancelled = payment.status === 'expired' || payment.status === 'cancelled';
   const movieTitle = booking?.showtimeId?.movieId?.title || 'Phim';
   const roomName = booking?.showtimeId?.roomId?.name || 'Phòng chiếu';
@@ -165,7 +149,6 @@ export function Checkout() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      {/* phần đầu hiển thị mã đơn và đồng hồ đếm ngược giữ chỗ 10 phút */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-rose-500">Thanh toán trực tuyến VietQR</p>
@@ -187,7 +170,6 @@ export function Checkout() {
         )}
       </div>
 
-      {/* nếu phiên đã hết hạn hoặc bị hủy thì báo cho người dùng chọn lại suất chiếu */}
       {isExpiredOrCancelled ? (
         <div
           role="alert"
@@ -208,7 +190,6 @@ export function Checkout() {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
-          {/* cột trái: mã ảnh VietQR và thông tin chuyển khoản ngân hàng */}
           <section className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Quét mã VietQR bằng ứng dụng ngân hàng
@@ -262,7 +243,6 @@ export function Checkout() {
             </div>
           </section>
 
-          {/* cột phải: tóm tắt vé đang giữ chỗ và các nút thao tác thanh toán/hủy */}
           <section className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="space-y-4">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Thông tin đặt vé</h2>

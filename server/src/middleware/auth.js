@@ -2,10 +2,6 @@ const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { verifyToken: verifyJwt } = require('../utils/token');
 
-/**
- * Middleware xác thực JWT token (Authentication)
- * Kiểm tra header Authorization: Bearer <token>
- */
 const verifyToken = async (req, res, next) => {
   try {
     let token;
@@ -55,11 +51,6 @@ const verifyToken = async (req, res, next) => {
   }
 };
 
-/**
- * Middleware phân quyền theo vai trò (Authorization)
- * Hỗ trợ truyền vào danh sách các vai trò được phép: requireRole('admin') hoặc requireRole('admin', 'member')
- * @param {...String|Array<String>} roles - Các vai trò được phép truy cập
- */
 const requireRole = (...roles) => {
   const allowedRoles = roles.flat();
   return (req, res, next) => {

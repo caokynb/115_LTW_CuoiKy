@@ -61,9 +61,6 @@ api.interceptors.response.use(
   }
 );
 
-/**
- * Trích xuất thông báo lỗi thân thiện từ AxiosError.
- */
 export const getErrorMessage = (error, fallback = 'Đã xảy ra lỗi. Vui lòng thử lại!') => {
   if (!error) return fallback;
   if (error.response?.data?.errors?.length) {

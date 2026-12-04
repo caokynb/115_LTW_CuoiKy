@@ -314,7 +314,6 @@ export function Profile() {
         </div>
       </div>
 
-      {/* Khối Điểm thưởng & Hạng thành viên (T18) */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 border-b border-slate-100 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -379,7 +378,6 @@ export function Profile() {
           </div>
         </div>
 
-        {/* Lịch sử biến động điểm */}
         <div className="mt-6">
           <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Lịch sử biến động điểm
