@@ -29,7 +29,7 @@ npm -v
 
 ---
 
-## 3. Hướng dẫn cài đặt và chạy trong 10 phút
+## 3. Hướng dẫn cài đặt và chạy
 
 ### Bước 1: Clone mã nguồn
 
@@ -123,24 +123,25 @@ npm --prefix client start
 ```
 
 Sau khi khởi chạy thành công:
+
 - **Client UI:** [http://localhost:3000](http://localhost:3000)
 - **Server API:** [http://localhost:5000](http://localhost:5000)
 - **Kiểm tra trạng thái Server:** Mở [http://localhost:5000/api/health](http://localhost:5000/api/health) (trả về JSON `{"success": true, ...}`).
 
 ---
 
-## 4. Tài khoản demo theo từng vai trò
+## 4. Tài khoản demo
 
 Sau khi chạy bước Seed ở trên, đăng nhập tại `http://localhost:3000/login` bằng các tài khoản sau:
 
-| Vai trò | Email | Mật khẩu | Phạm vi truy cập & trải nghiệm chính |
-| :--- | :--- | :--- | :--- |
-| **Quản trị viên (Admin)** | `admin@cinema.local` | `Admin@123` | Truy cập `/admin`: Dashboard doanh thu, quản lý Phim, Cụm rạp, Phòng chiếu, Suất chiếu, Combo, Voucher, Vé đã bán và **Soát vé QR tại quầy (`/admin/scanner`)**. *(Tài khoản Admin không tự đặt vé).* |
-| **Thành viên (Member)** | `member@cinema.local` | `Member@123` | Xem phim, chọn ghế & combo bắp nước, áp dụng voucher & điểm tích lũy, đặt vé, xem/tải/in mã QR vé tại `/my-bookings`, hủy vé trước giờ chiếu ≥ 2 giờ, xem điểm thưởng & lịch sử điểm tại `/profile`. |
+| Vai trò                           | Email                   | Mật khẩu     | Phạm vi truy cập & trải nghiệm chính                                                                                                                                                                                                   |
+| :--------------------------------- | :---------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Quản trị viên (Admin)** | `admin@cinema.local`  | `Admin@123`  | Truy cập `/admin`: Dashboard doanh thu, quản lý Phim, Cụm rạp, Phòng chiếu, Suất chiếu, Combo, Voucher, Vé đã bán và **Soát vé QR tại quầy (`/admin/scanner`)**. *(Tài khoản Admin không tự đặt vé).*  |
+| **Thành viên (Member)**    | `member@cinema.local` | `Member@123` | Xem phim, chọn ghế & combo bắp nước, áp dụng voucher & điểm tích lũy, đặt vé, xem/tải/in mã QR vé tại `/my-bookings`, hủy vé trước giờ chiếu ≥ 2 giờ, xem điểm thưởng & lịch sử điểm tại `/profile`. |
 
 ---
 
-## 5. Kiểm thử tự động (Verification Gate)
+## 5. Kiểm thử tự động
 
 Chạy đầy đủ bộ kiểm thử Unit/Integration Test và Build sản phẩm:
 
@@ -159,7 +160,7 @@ npm --prefix server test
 
 ---
 
-## 6. Xử lý nhanh sự cố thường gặp
+## 6. Sự cố thường gặp
 
 - **Lỗi `querySrv ETIMEOUT` hoặc không kết nối được MongoDB Atlas:** Kiểm tra lại `MONGODB_URI` trong `server/.env` và đảm bảo đã thêm IP hiện tại (hoặc `0.0.0.0/0` khi dev) vào mục **Network Access** trên MongoDB Atlas.
 - **Lỗi `HTTP 429 Too Many Requests` khi thử đăng nhập sai nhiều lần:** Route `/api/auth` giới hạn 10 lần đăng nhập sai / 15 phút để chống brute-force; chờ hết cửa sổ hoặc khởi động lại server ở môi trường dev.
@@ -167,12 +168,11 @@ npm --prefix server test
 
 ---
 
-## 7. Tài liệu dự án
+## 7. Tài liệu
 
 - Đặc tả API & Ma trận phân quyền: [docs/api.md](docs/api.md)
 - Hướng dẫn triển khai (Vercel / Netlify / Render): [docs/deploy.md](docs/deploy.md)
 - Báo cáo Kiến trúc hệ thống & Phân quyền: [docs/report/kien-truc.md](docs/report/kien-truc.md)
 - Báo cáo Thiết kế Cơ sở dữ liệu: [docs/report/csdl.md](docs/report/csdl.md)
 - Báo cáo Luồng đặt vé, Chống trùng ghế, Custom Hooks & Phân công: [docs/report/dat-ve.md](docs/report/dat-ve.md)
-- Hướng dẫn thuyết trình & Demo: [docs/HUONG_DAN_THUYET_TRINH.md](docs/HUONG_DAN_THUYET_TRINH.md)
 - Bộ kiểm thử Postman: [docs/postman_collection.json](docs/postman_collection.json)
